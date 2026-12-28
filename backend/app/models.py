@@ -1,16 +1,26 @@
+"""ORM models đồng bộ với Báo cáo KLTN CodeMentor AI (Chương 2: Bảng 2.7 – 2.13, Hình 2.14).
+
+Quy ước kiểu dữ liệu:
+- Khóa chính (PK) & khóa ngoại (FK): UUID trên cả 7 bảng (PostgreSQL UUID, fallback CHAR(32) trên SQLite).
+- Các cột role / status / tier: PostgreSQL native ENUM (CHECK constraint khi chạy SQLite).
+- ast_fingerprints.hash_values_json & ai_feedback.logic_flaws: PostgreSQL JSONB (JSON trên SQLite).
+"""
 from datetime import datetime
 from typing import Any
+import uuid
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Enum,
     Float,
     ForeignKey,
     Integer,
     JSON,
     String,
     Text,
+    Uuid,
     func,
 )
 from sqlalchemy.dialects import postgresql
@@ -21,18 +31,21 @@ from app.database import Base
 # Dùng JSONB trên PostgreSQL 16 và JSON khi chạy kiểm thử cục bộ trên SQLite
 JSON_TYPE = JSON().with_variant(postgresql.JSONB(), "postgresql")
 
+user_role_enum = Enum("admin", "lecturer", "student", name="user_role")
+submission_status_enum = Enum(
+    "PENDING", "AC", "WA", "TLE", "MLE", "CE", "RE", name="submission_status"
+)
+ast_tier_enum = Enum("same_class", "historical", "seed", name="ast_tier")
+
 
 class User(Base):
     __tablename__ = "users"
-    __table_args__ = (
-        CheckConstraint("role IN ('admin', 'lecturer', 'student')", name="ck_users_role"),
-    )
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     email: Mapped[str] = mapped_column(String(150), nullable=False, unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    role: Mapped[str] = mapped_column(user_role_enum, nullable=False)
 
     classes_taught: Mapped[list["ClassRoom"]] = relationship(back_populates="lecturer")
     submissions: Mapped[list["Submission"]] = relationship(back_populates="user")
@@ -41,10 +54,10 @@ class User(Base):
 class ClassRoom(Base):
     __tablename__ = "classes"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
-    lecturer_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    lecturer_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     semester: Mapped[str] = mapped_column(String(50), nullable=False)
 
@@ -65,9 +78,9 @@ class Problem(Base):
         ),
     )
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    class_id: Mapped[int] = mapped_column(
-        ForeignKey("classes.id", ondelete="CASCADE"), nullable=False, index=True
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    class_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("classes.id", ondelete="CASCADE"), nullable=False, index=True
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False)
@@ -90,9 +103,9 @@ class Problem(Base):
 class TestCase(Base):
     __tablename__ = "test_cases"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    problem_id: Mapped[int] = mapped_column(
-        ForeignKey("problems.id", ondelete="CASCADE"), nullable=False, index=True
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    problem_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("problems.id", ondelete="CASCADE"), nullable=False, index=True
     )
     input_data: Mapped[str] = mapped_column(Text, nullable=False)
     expected_output: Mapped[str] = mapped_column(Text, nullable=False)
@@ -105,21 +118,21 @@ class Submission(Base):
     __tablename__ = "submissions"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('PENDING', 'AC', 'WA', 'TLE', 'MLE', 'CE', 'RE')",
-            name="ck_submissions_status",
+            "language IN ('c', 'cpp', 'java', 'python')",
+            name="ck_submissions_language",
         ),
     )
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    problem_id: Mapped[int] = mapped_column(
-        ForeignKey("problems.id", ondelete="CASCADE"), nullable=False, index=True
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    problem_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("problems.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    user_id: Mapped[int] = mapped_column(
-        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     language: Mapped[str] = mapped_column(String(20), nullable=False)
     source_code: Mapped[str] = mapped_column(Text, nullable=False)
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="PENDING")
+    status: Mapped[str] = mapped_column(submission_status_enum, nullable=False, default="PENDING")
     runtime_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     memory_kb: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -138,21 +151,21 @@ class Submission(Base):
 
 class ASTFingerprint(Base):
     __tablename__ = "ast_fingerprints"
-    __table_args__ = (
-        CheckConstraint(
-            "tier IN ('same_class', 'historical', 'seed')",
-            name="ck_ast_fingerprints_tier",
-        ),
-    )
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    submission_id: Mapped[int] = mapped_column(
-        ForeignKey("submissions.id", ondelete="CASCADE"), nullable=False, index=True
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    submission_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("submissions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
-    problem_id: Mapped[int] = mapped_column(
-        ForeignKey("problems.id", ondelete="CASCADE"), nullable=False, index=True
+    problem_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("problems.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
-    tier: Mapped[str] = mapped_column(String(20), nullable=False)
+    tier: Mapped[str] = mapped_column(ast_tier_enum, nullable=False)
     hash_values_json: Mapped[Any] = mapped_column(JSON_TYPE, nullable=False)
 
     submission: Mapped["Submission"] = relationship(back_populates="ast_fingerprints")
@@ -162,13 +175,16 @@ class ASTFingerprint(Base):
 class AIFeedback(Base):
     __tablename__ = "ai_feedback"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    submission_id: Mapped[int] = mapped_column(
-        ForeignKey("submissions.id", ondelete="CASCADE"), nullable=False, unique=True
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    submission_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("submissions.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
     )
     time_complexity: Mapped[str] = mapped_column(String(50), nullable=False)
     space_complexity: Mapped[str] = mapped_column(String(50), nullable=False)
-    logic_flaws: Mapped[str] = mapped_column(Text, nullable=False)
+    logic_flaws: Mapped[list[str]] = mapped_column(JSON_TYPE, nullable=False)
     optimization_hint: Mapped[str] = mapped_column(Text, nullable=False)
 
     submission: Mapped["Submission"] = relationship(back_populates="ai_feedback")

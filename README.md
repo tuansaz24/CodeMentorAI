@@ -1,11 +1,14 @@
 # CodeMentor AI — Nền tảng Chấm điểm Tự động & Đánh giá Chất lượng Mã nguồn (AST + LLM)
 
-Đề tài Khóa luận / Đồ án — **Trường Đại học Kinh tế - Kỹ thuật Công nghiệp (UNETI)**, Ngành **Trí tuệ nhân tạo**.
+Đề tài Khóa luận Tốt nghiệp — **Trường Đại học Kinh tế - Kỹ thuật Công nghiệp (UNETI)**, Ngành **Trí tuệ nhân tạo**.
+Mã nguồn và tài liệu hướng dẫn đã **đồng bộ hoàn toàn** với báo cáo `Bao_cao_KLTN_CodeMentor_AI_Phan_1_va_2.docx` và `Huong_dan_2_Sau_khi_chia_nhanh_va_Phoi_hop_nhom-v3.docx`.
 
-**Nhóm thực hiện (Giai đoạn 1 — nhánh `main`):**
-- **Vũ Xuân Tuấn** (`MSV: 23103100035`) — System, Sandbox & Core DB Owner
-- **Trần Đức Long** — Web Full-stack & UI/UX
-- **Nguyễn Văn Tâm** — AI, AST & Kiểm thử (QA)
+- **Giảng viên hướng dẫn:** ThS. Trần Thị Huệ
+- **Lộ trình triển khai:** **4 tuần** (`Tuần 1` chốt nền tảng trên `main`, `Tuần 2–4` phát triển song song 3 nhánh & hoàn thiện)
+- **Nhóm thực hiện (3 thành viên):**
+  - **Vũ Xuân Tuấn** (`MSV: 23103100035`) — System, DB & Sandbox (Core DB Owner)
+  - **Trần Đức Long** — Web Full-stack & UI/UX
+  - **Nguyễn Văn Tâm** — AI, AST & Kiểm thử (QA)
 
 ---
 
@@ -13,100 +16,70 @@
 
 ```text
 codementor-ai/
-├── docker-compose.yml       # Chạy chung PostgreSQL 16 + Redis 7
-├── .env.example             # Mẫu biến môi trường (DB_URL, REDIS_URL, GEMINI_API_KEY)
-├── .gitignore               # Bỏ qua venv, node_modules, .env, *.db
-├── backend/                 # API chính (FastAPI, SQLAlchemy, Alembic migration, seed_data)
-├── frontend/                # Khung giao diện (React/Next.js + Monaco Editor — Giai đoạn 2)
-├── sandbox/                 # Khung Docker Sandbox cô lập C/C++, Java, Python (Giai đoạn 2)
-└── analysis_engine/         # Khung AST (Tree-sitter + Winnowing) & LLM Service (Giai đoạn 2)
+├── docker-compose.yml       # PostgreSQL 16 + Redis 7 (healthcheck, volume pgdata)
+├── .env.example             # Mẫu biến môi trường (DB_URL, REDIS_URL, GEMINI_API_KEY, OLLAMA_*)
+├── .gitignore               # Bỏ qua .venv, node_modules, .env, *.db
+├── backend/                 # FastAPI, SQLAlchemy (UUID/ENUM/JSONB), Alembic, seed_data & 12 API Contract
+├── frontend/                # Khung giao diện (React/Next.js + Tailwind CSS + Monaco Editor — Tuần 2–4)
+├── sandbox/                 # Khung Docker Sandbox cô lập C/C++, Java, Python (Tuần 2–4)
+└── analysis_engine/         # Khung AST (Tree-sitter + Winnowing 3 tầng) & LLM Service (Tuần 2–4)
 ```
 
 ---
 
-## Hướng dẫn đồng bộ Giai đoạn 1 trên cả 3 máy
+## Quy trình đồng bộ Giai đoạn 1 trên cả 3 máy
 
-### 1. Phần mềm cần cài
-- **VS Code** (extension: Python, Docker, Prettier, Thunder Client)
-- **Docker Desktop** (Windows: bật WSL 2 backend trong Settings)
-- **Python 3.11+** & **Node.js LTS**
-- **Git** & **DBeaver** (hoặc pgAdmin)
-
-Kiểm tra phiên bản:
-```bash
-python --version
-node -v
-git --version
-docker --version
-```
-
-### 2. Khởi tạo môi trường từ `.env.example`
+### 1. Khởi tạo `.env` và chạy hạ tầng Docker Compose
 ```powershell
 Copy-Item .env.example .env
-# (Nguyễn Văn Tâm điền GEMINI_API_KEY cá nhân vào .env)
+# (Nguyễn Văn Tâm điền GEMINI_API_KEY cá nhân vào .env nếu dùng Gemini API)
+docker compose up -d --wait
 ```
 
-### 3. Khởi động hạ tầng PostgreSQL 16 + Redis 7
-```bash
-docker compose up -d
-docker compose ps
-```
-
-### 4. Cài thư viện Backend, chạy Migration (7 bảng) & Seed Data
+### 2. Chạy Migration (7 bảng `UUID / ENUM / JSONB`) & Seed Data
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# Tạo đủ 7 bảng cốt lõi trong PostgreSQL
 alembic upgrade head
-
-# Nạp dữ liệu mẫu (idempotent: chạy lại nhiều lần không bị trùng)
 python -m app.seed_data
-
-# Chạy server FastAPI kiểm thử API Contract
 uvicorn app.main:app --reload --port 8000
 ```
-Mở tài liệu Swagger UI tại `http://localhost:8000/docs`.
+Mở Swagger UI tại `http://localhost:8000/docs` để xem đầy đủ **12 endpoint API Contract** (Bảng 2.14 trong báo cáo) và endpoint mẫu `GET /api/submissions/mock`.
 
-### 5. Kiểm chứng chung bằng DBeaver (kết thúc Giai đoạn 1)
-Kết nối PostgreSQL:
-- **Host:** `localhost`
-- **Port:** `5432`
-- **Database:** `codementor`
-- **User:** `admin`
-- **Password:** `password123`
+*(Lưu ý: Nếu máy đã từng chạy migration cũ dùng khóa chính `INTEGER`, hãy reset volume trước khi chạy lại: `docker compose down -v && docker compose up -d --wait && alembic upgrade head && python -m app.seed_data`.)*
 
-Xác nhận đủ **7 bảng cốt lõi**:
-1. `users` (`id, full_name, email, password_hash, role`)
-2. `classes` (`id, name, lecturer_id, semester`)
-3. `problems` (`id, class_id, title, description, time_limit_ms, memory_limit_kb, plagiarism_threshold`)
-4. `test_cases` (`id, problem_id, input_data, expected_output, is_hidden`)
-5. `submissions` (`id, problem_id, user_id, language, source_code, status, runtime_ms, memory_kb, created_at`)
-6. `ast_fingerprints` (`id, submission_id, problem_id, tier, hash_values_json`)
-7. `ai_feedback` (`id, submission_id, time_complexity, space_complexity, logic_flaws, optimization_hint`)
+### 3. Kiểm chứng 7 bảng cốt lõi trên DBeaver (`localhost:5432` | `codementor` | `admin` / `password123`)
+Đồng bộ theo **Bảng 2.7 – 2.13** và **Hình 2.14** của báo cáo Word (PK/FK kiểu `UUID`, `role`/`status`/`tier` kiểu `ENUM`, `hash_values_json`/`logic_flaws` kiểu `JSONB`):
+1. `users` (`id UUID, full_name, email UQ, password_hash, role ENUM`)
+2. `classes` (`id UUID, name, lecturer_id FK, semester`)
+3. `problems` (`id UUID, class_id FK, title, description, time_limit_ms, memory_limit_kb, plagiarism_threshold`)
+4. `test_cases` (`id UUID, problem_id FK, input_data, expected_output, is_hidden`)
+5. `submissions` (`id UUID, problem_id FK, user_id FK, language, source_code, status ENUM, runtime_ms, memory_kb, created_at`)
+6. `ast_fingerprints` (`id UUID, submission_id FK, problem_id FK, tier ENUM, hash_values_json JSONB`)
+7. `ai_feedback` (`id UUID, submission_id FK/UQ, time_complexity, space_complexity, logic_flaws JSONB, optimization_hint`)
 
-Và dữ liệu mẫu từ `seed_data.py`:
+Dữ liệu mẫu tất định (`uuid5` giống hệt nhau trên cả 3 máy):
 - **1 admin:** `admin@codementor.local` / `Admin@123`
-- **1 giảng viên:** `lecturer@codementor.local` / `Lecturer@123`
-- **2 sinh viên:** `sv1@codementor.local` / `Student@123`, `sv2@codementor.local` / `Student@123`
-- **1 lớp học mẫu** (`Lập trình C++/Python nâng cao - K19`, học kỳ `HK1_2026_2027`)
-- **3 bài tập mẫu** kèm bộ test-case công khai (`is_hidden=false`) và ẩn (`is_hidden=true`)
+- **1 giảng viên:** `lecturer@codementor.local` / `Lecturer@123` (`ThS. Trần Thị Huệ`)
+- **2 sinh viên:** `sv1@codementor.local`, `sv2@codementor.local` / `Student@123`
+- **1 lớp học:** `Lập trình C++/Python nâng cao - K19` (`HK1_2026_2027`)
+- **3 bài tập mẫu**, mỗi bài 2 test công khai + 2 test ẩn (`12` test-case)
 
 ---
 
-## Kiểm thử nhanh (không bắt buộc có Docker)
-Trong thư mục `backend/` (sau khi cài `requirements.txt`):
-```bash
-pytest -v
+## Kiểm thử nhanh (SQLite tạm, không cần bật Docker)
+```powershell
+cd backend
+.\.venv\Scripts\pytest.exe -v
 ```
-Bộ test sử dụng SQLite tạm để xác minh migration 7 bảng, `seed_data` idempotent và các endpoint khung FastAPI.
+Kiểm tra: đủ 7 bảng & cột, `downgrade` → `upgrade` roundtrip, `seed_data` `UUID` idempotent, `ai_feedback.logic_flaws` kiểu mảng JSON, `GET /health`, `GET /api/problems`, `GET /api/submissions/mock`, và đủ 12 API Contract (`Bảng 2.14`) trong OpenAPI.
 
 ---
 
-## Quy tắc chuyển sang Giai đoạn 2 (chia 3 nhánh)
-Chỉ tách nhánh sau khi cả 3 máy đã kiểm chứng xong 7 bảng & seed data trên `main`:
-- **Vũ Xuân Tuấn:** `feat/docker-sandbox`, `feat/redis-queue`, `chore/db-update-*` (chỉ Tuấn tạo migration DB)
+## Chia 3 nhánh Giai đoạn 2 (Tuần 2 – Tuần 4)
+- **Vũ Xuân Tuấn:** `feat/docker-sandbox`, `feat/redis-queue`, `chore/db-update-*` (duy nhất Tuấn tạo migration DB)
 - **Trần Đức Long:** `feat/auth-crud`, `feat/monaco-editor`, `feat/plagiarism-ui`
 - **Nguyễn Văn Tâm:** `feat/ast-engine`, `feat/llm-feedback`, `feat/eval-testing`

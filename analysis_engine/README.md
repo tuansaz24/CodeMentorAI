@@ -1,16 +1,16 @@
 # Analysis Engine — AST (Tree-sitter + Winnowing) & LLM Service
 
-Thư mục này được giữ làm khung nền tảng trên nhánh `main` ở **Giai đoạn 1**.
+Thư mục khung trên nhánh `main` — đã đồng bộ theo `Bao_cao_KLTN_CodeMentor_AI_Phan_1_va_2.docx` và `Huong_dan_2_Sau_khi_chia_nhanh_va_Phoi_hop_nhom-v3.docx`.
 
-## Phụ trách (Giai đoạn 2)
+## Phụ trách (Tuần 2 – Tuần 4)
 - **Nguyễn Văn Tâm** — các nhánh: `feat/ast-engine`, `feat/llm-feedback`, `feat/eval-testing`.
 
-## Phạm vi kỹ thuật
-1. **Dịch vụ AST chống đạo văn:**
+## Phạm vi kỹ thuật (khớp Chương 1 §1.5–1.6 & Chương 2)
+1. **Dịch vụ AST chống đạo văn (`ASTPlagiarismService`):**
    - Tree-sitter đa ngôn ngữ (`c`, `cpp`, `java`, `python`), loại bỏ comment / khoảng trắng / boilerplate.
-   - Chuẩn hóa định danh (`ID`, `FUNC`, `NUM`), băm dấu vân tay Winnowing, so sánh Jaccard.
-   - Đối chiếu kho 3 tầng lưu trong bảng `ast_fingerprints`: `same_class`, `historical` (ẩn danh), `seed`.
-2. **Dịch vụ LLM Socratic:**
-   - Google Gemini API (ưu tiên, dùng `GEMINI_API_KEY` trong `.env`) hoặc Qwen2.5-Coder qua Ollama.
-   - Context-aware Prompting + ràng buộc đầu ra JSON (`time_complexity`, `space_complexity`, `logic_flaws`, `optimization_hint`).
-   - Lưu kết quả vào bảng `ai_feedback` và cache theo AST hash trên Redis.
+   - Chuẩn hóa định danh (`ID`, `FUNC`, `NUM`), băm dấu vân tay Winnowing, so sánh Jaccard với `problems.plagiarism_threshold`.
+   - Đối chiếu kho 3 tầng lưu trong bảng `ast_fingerprints` (`hash_values_json` kiểu `JSONB`, `tier` kiểu `ENUM`): `same_class`, `historical` (ẩn danh), `seed`.
+2. **Dịch vụ LLM Socratic (`LLMMentorService`):**
+   - Google Gemini API (ưu tiên, `LLM_PROVIDER=gemini`) hoặc Qwen2.5-Coder qua Ollama (dự phòng / chạy cục bộ, `LLM_PROVIDER=ollama`).
+   - Context-aware Prompting từ 4 nguồn: đề bài/ràng buộc + mã nguồn + log test-case thật + tóm tắt cấu trúc AST.
+   - Cache kết quả trên Redis theo AST hash (`opt Cache Hit / Cache Miss`), validate JSON Schema (`logic_flaws: list[str]`), lọc chặn code lời giải hoàn chỉnh, lưu bảng `ai_feedback` (`1–0..1`).

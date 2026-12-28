@@ -1,6 +1,7 @@
 import os
 import sys
 from pathlib import Path
+from uuid import UUID
 
 from alembic import command
 from alembic.config import Config
@@ -52,6 +53,24 @@ EXPECTED_TABLES = {
         "logic_flaws",
         "optimization_hint",
     },
+}
+
+EXPECTED_CONTRACT_ROUTES = {
+    ("/api/auth/login", "post"),
+    ("/api/auth/me", "get"),
+    ("/api/classes", "get"),
+    ("/api/classes", "post"),
+    ("/api/classes/{id}/problems", "post"),
+    ("/api/problems/{id}/test-cases", "post"),
+    ("/api/problems/{id}/seed-code", "post"),
+    ("/api/submissions", "post"),
+    ("/api/submissions/{id}", "get"),
+    ("/api/problems/{id}/plagiarism/scan", "post"),
+    ("/api/submissions/{id}/ai-feedback", "get"),
+    ("/api/admin/sandbox-config", "get"),
+    ("/api/admin/sandbox-config", "put"),
+    ("/api/admin/llm-quota", "get"),
+    ("/api/admin/llm-quota", "put"),
 }
 
 
@@ -113,8 +132,8 @@ def test_alembic_downgrade_and_reupgrade(migrated_db_url: str) -> None:
         os.chdir(cwd_prev)
 
 
-def test_seed_data_is_idempotent_and_matches_phase1_spec(migrated_db_url: str) -> None:
-    from app.models import ClassRoom, Problem, TestCase, User
+def test_seed_data_uuid_idempotent_and_jsonb_feedback(migrated_db_url: str) -> None:
+    from app.models import AIFeedback, ClassRoom, Problem, Submission, TestCase, User
     from app.security import verify_password
     from app.seed_data import seed_database
 
@@ -122,11 +141,11 @@ def test_seed_data_is_idempotent_and_matches_phase1_spec(migrated_db_url: str) -
     Session = sessionmaker(bind=engine)
     with Session() as db:
         seed_database(db)
-        # Chạy lần 2 để kiểm chứng idempotent
-        seed_database(db)
+        seed_database(db)  # Idempotent check
 
         users = db.scalars(select(User)).all()
         assert len(users) == 4
+        assert all(isinstance(u.id, UUID) for u in users)
         roles = [u.role for u in users]
         assert roles.count("admin") == 1
         assert roles.count("lecturer") == 1
@@ -138,15 +157,41 @@ def test_seed_data_is_idempotent_and_matches_phase1_spec(migrated_db_url: str) -
         assert len(db.scalars(select(ClassRoom)).all()) == 1
         problems = db.scalars(select(Problem)).all()
         assert len(problems) == 3
+        assert all(isinstance(p.id, UUID) for p in problems)
 
         test_cases = db.scalars(select(TestCase)).all()
         assert len(test_cases) == 12
         assert any(tc.is_hidden for tc in test_cases)
         assert any(not tc.is_hidden for tc in test_cases)
+
+        # Kiểm chứng logic_flaws lưu dạng JSON list[str]
+        student = db.scalar(select(User).where(User.email == "sv1@codementor.local"))
+        sub = Submission(
+            problem_id=problems[0].id,
+            user_id=student.id,
+            language="python",
+            source_code="print(sum(map(int, input().split())))",
+            status="AC",
+            runtime_ms=15,
+            memory_kb=9200,
+        )
+        db.add(sub)
+        db.flush()
+        fb = AIFeedback(
+            submission_id=sub.id,
+            time_complexity="O(1)",
+            space_complexity="O(1)",
+            logic_flaws=["Chưa kiểm tra đầu vào trống."],
+            optimization_hint="Bạn có thể thử xử lý trường hợp ngoại lệ khi đọc dữ liệu không?",
+        )
+        db.add(fb)
+        db.commit()
+        db.refresh(fb)
+        assert isinstance(fb.logic_flaws, list) and len(fb.logic_flaws) == 1
     engine.dispose()
 
 
-def test_fastapi_health_problems_and_mock_contract(migrated_db_url: str) -> None:
+def test_fastapi_live_endpoints_and_table_2_14_contract(migrated_db_url: str) -> None:
     from app.database import get_db
     from app.main import app
     from app.seed_data import seed_database
@@ -168,27 +213,39 @@ def test_fastapi_health_problems_and_mock_contract(migrated_db_url: str) -> None
         assert r_health.status_code == 200
         assert r_health.json()["database"] == "connected"
 
-        r_probs = client.get("/api/v1/problems")
+        r_probs = client.get("/api/problems")
         assert r_probs.status_code == 200
         data = r_probs.json()
         assert len(data) == 3
         for item in data:
+            UUID(item["id"])  # valid UUID string
+            UUID(item["class_id"])
             assert item["public_test_count"] == 2
             assert item["hidden_test_count"] == 2
             assert len(item["sample_tests"]) == 2
 
-        r_mock = client.get("/api/v1/submissions/mock")
+        r_mock = client.get("/api/submissions/mock")
         assert r_mock.status_code == 200
         mock = r_mock.json()
-        assert mock["submission_id"] == 101
+        UUID(mock["submission_id"])
+        UUID(mock["plagiarism"]["matched_submission_id"])
         assert mock["status"] == "WA"
         assert mock["plagiarism"]["tier"] == "historical"
-        assert set(mock["ai_feedback"].keys()) == {
-            "time_complexity",
-            "space_complexity",
-            "logic_flaws",
-            "optimization_hint",
+        assert isinstance(mock["ai_feedback"]["logic_flaws"], list)
+        assert len(mock["ai_feedback"]["logic_flaws"]) == 2
+
+        # Kiểm chứng đủ 12 API (15 tổ hợp path+method) từ Bảng 2.14 trong OpenAPI
+        openapi = client.get("/openapi.json").json()
+        registered = {
+            (path, method)
+            for path, ops in openapi["paths"].items()
+            for method in ops.keys()
+            if method in {"get", "post", "put", "delete", "patch"}
         }
+        missing = EXPECTED_CONTRACT_ROUTES - registered
+        assert not missing, f"Thiếu route Bảng 2.14: {missing}"
+        # Kiểm chứng POST /api/submissions khai báo mã 202 Accepted
+        assert "202" in openapi["paths"]["/api/submissions"]["post"]["responses"]
     finally:
         app.dependency_overrides.clear()
         engine.dispose()

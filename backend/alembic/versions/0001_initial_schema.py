@@ -1,8 +1,8 @@
-"""Initial schema with 7 core tables for CodeMentor AI (Phase 1).
+"""Initial schema with 7 core tables synced to Word Report Ch.2 (UUID / ENUM / JSONB).
 
 Revision ID: 0001_initial_schema
 Revises:
-Create Date: 2026-12-27
+Create Date: 2026-12-28
 """
 from typing import Sequence, Union
 
@@ -17,25 +17,30 @@ depends_on: Union[str, Sequence[str], None] = None
 
 json_type = sa.JSON().with_variant(postgresql.JSONB(), "postgresql")
 
+user_role_enum = sa.Enum("admin", "lecturer", "student", name="user_role")
+submission_status_enum = sa.Enum(
+    "PENDING", "AC", "WA", "TLE", "MLE", "CE", "RE", name="submission_status"
+)
+ast_tier_enum = sa.Enum("same_class", "historical", "seed", name="ast_tier")
+
 
 def upgrade() -> None:
     op.create_table(
         "users",
-        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("full_name", sa.String(length=120), nullable=False),
         sa.Column("email", sa.String(length=150), nullable=False),
         sa.Column("password_hash", sa.String(length=255), nullable=False),
-        sa.Column("role", sa.String(length=20), nullable=False),
-        sa.CheckConstraint("role IN ('admin', 'lecturer', 'student')", name="ck_users_role"),
+        sa.Column("role", user_role_enum, nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_users_email", "users", ["email"], unique=True)
 
     op.create_table(
         "classes",
-        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("name", sa.String(length=150), nullable=False),
-        sa.Column("lecturer_id", sa.Integer(), nullable=False),
+        sa.Column("lecturer_id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("semester", sa.String(length=50), nullable=False),
         sa.ForeignKeyConstraint(["lecturer_id"], ["users.id"], ondelete="RESTRICT"),
         sa.PrimaryKeyConstraint("id"),
@@ -44,8 +49,8 @@ def upgrade() -> None:
 
     op.create_table(
         "problems",
-        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
-        sa.Column("class_id", sa.Integer(), nullable=False),
+        sa.Column("id", sa.Uuid(as_uuid=True), nullable=False),
+        sa.Column("class_id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("title", sa.String(length=200), nullable=False),
         sa.Column("description", sa.Text(), nullable=False),
         sa.Column("time_limit_ms", sa.Integer(), nullable=False, server_default="1000"),
@@ -64,8 +69,8 @@ def upgrade() -> None:
 
     op.create_table(
         "test_cases",
-        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
-        sa.Column("problem_id", sa.Integer(), nullable=False),
+        sa.Column("id", sa.Uuid(as_uuid=True), nullable=False),
+        sa.Column("problem_id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("input_data", sa.Text(), nullable=False),
         sa.Column("expected_output", sa.Text(), nullable=False),
         sa.Column("is_hidden", sa.Boolean(), nullable=False, server_default=sa.false()),
@@ -76,12 +81,12 @@ def upgrade() -> None:
 
     op.create_table(
         "submissions",
-        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
-        sa.Column("problem_id", sa.Integer(), nullable=False),
-        sa.Column("user_id", sa.Integer(), nullable=False),
+        sa.Column("id", sa.Uuid(as_uuid=True), nullable=False),
+        sa.Column("problem_id", sa.Uuid(as_uuid=True), nullable=False),
+        sa.Column("user_id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("language", sa.String(length=20), nullable=False),
         sa.Column("source_code", sa.Text(), nullable=False),
-        sa.Column("status", sa.String(length=16), nullable=False, server_default="PENDING"),
+        sa.Column("status", submission_status_enum, nullable=False, server_default="PENDING"),
         sa.Column("runtime_ms", sa.Integer(), nullable=True),
         sa.Column("memory_kb", sa.Integer(), nullable=True),
         sa.Column(
@@ -91,8 +96,8 @@ def upgrade() -> None:
             server_default=sa.func.now(),
         ),
         sa.CheckConstraint(
-            "status IN ('PENDING', 'AC', 'WA', 'TLE', 'MLE', 'CE', 'RE')",
-            name="ck_submissions_status",
+            "language IN ('c', 'cpp', 'java', 'python')",
+            name="ck_submissions_language",
         ),
         sa.ForeignKeyConstraint(["problem_id"], ["problems.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
@@ -103,15 +108,11 @@ def upgrade() -> None:
 
     op.create_table(
         "ast_fingerprints",
-        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
-        sa.Column("submission_id", sa.Integer(), nullable=False),
-        sa.Column("problem_id", sa.Integer(), nullable=False),
-        sa.Column("tier", sa.String(length=20), nullable=False),
+        sa.Column("id", sa.Uuid(as_uuid=True), nullable=False),
+        sa.Column("submission_id", sa.Uuid(as_uuid=True), nullable=False),
+        sa.Column("problem_id", sa.Uuid(as_uuid=True), nullable=False),
+        sa.Column("tier", ast_tier_enum, nullable=False),
         sa.Column("hash_values_json", json_type, nullable=False),
-        sa.CheckConstraint(
-            "tier IN ('same_class', 'historical', 'seed')",
-            name="ck_ast_fingerprints_tier",
-        ),
         sa.ForeignKeyConstraint(["problem_id"], ["problems.id"], ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["submission_id"], ["submissions.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
@@ -123,11 +124,11 @@ def upgrade() -> None:
 
     op.create_table(
         "ai_feedback",
-        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
-        sa.Column("submission_id", sa.Integer(), nullable=False),
+        sa.Column("id", sa.Uuid(as_uuid=True), nullable=False),
+        sa.Column("submission_id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("time_complexity", sa.String(length=50), nullable=False),
         sa.Column("space_complexity", sa.String(length=50), nullable=False),
-        sa.Column("logic_flaws", sa.Text(), nullable=False),
+        sa.Column("logic_flaws", json_type, nullable=False),
         sa.Column("optimization_hint", sa.Text(), nullable=False),
         sa.ForeignKeyConstraint(["submission_id"], ["submissions.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
@@ -151,3 +152,9 @@ def downgrade() -> None:
     op.drop_table("classes")
     op.drop_index("ix_users_email", table_name="users")
     op.drop_table("users")
+
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        ast_tier_enum.drop(bind, checkfirst=True)
+        submission_status_enum.drop(bind, checkfirst=True)
+        user_role_enum.drop(bind, checkfirst=True)

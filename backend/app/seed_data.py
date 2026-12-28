@@ -1,18 +1,25 @@
 """Seed dữ liệu mẫu Giai đoạn 1 (idempotent — chạy lại nhiều lần không trùng dữ liệu).
 
-Nội dung đúng theo Huong_dan_1_Cai_dat_va_Chot_nen_tang_CodeMentor_AI-v3.docx:
-- 1 tài khoản admin
-- 1 tài khoản giảng viên
-- 2 tài khoản sinh viên
-- 1 lớp học mẫu
-- 3 bài tập mẫu kèm bộ test-case công khai & ẩn
+Đồng bộ với Báo cáo KLTN CodeMentor AI (Phần 1 §3.3 & Chương 2 Bảng 2.7 – 2.13):
+- Khóa chính & khóa ngoại dùng UUID tất định (uuid5) để cả 3 máy có ID giống hệt nhau.
+- 1 tài khoản admin, 1 giảng viên (ThS. Trần Thị Huệ), 2 sinh viên.
+- 1 lớp học mẫu (HK1_2026_2027) và 3 bài tập mẫu (mỗi bài 2 test công khai + 2 test ẩn).
 """
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
 from app.models import ClassRoom, Problem, TestCase, User
 from app.security import hash_password
+
+SEED_NAMESPACE = uuid.UUID("7f3b5c10-2026-4a00-9c00-000000000001")
+
+
+def _seed_id(key: str) -> uuid.UUID:
+    return uuid.uuid5(SEED_NAMESPACE, key)
+
 
 SEED_USERS = [
     {
@@ -48,6 +55,7 @@ SEED_CLASS = {
 
 SEED_PROBLEMS = [
     {
+        "key": "a-plus-b",
         "title": "Tính tổng hai số nguyên (A + B)",
         "description": (
             "Cho hai số nguyên A và B (-10^9 <= A, B <= 10^9). "
@@ -64,6 +72,7 @@ SEED_PROBLEMS = [
         ],
     },
     {
+        "key": "two-sum",
         "title": "Two Sum — Tìm cặp chỉ số có tổng bằng K",
         "description": (
             "Dòng 1 gồm số nguyên dương n (2 <= n <= 10^5) và số nguyên target. "
@@ -81,6 +90,7 @@ SEED_PROBLEMS = [
         ],
     },
     {
+        "key": "prime-check",
         "title": "Kiểm tra số nguyên tố",
         "description": (
             "Cho số nguyên không âm n (0 <= n <= 10^12). "
@@ -106,6 +116,7 @@ def seed_database(db: Session) -> dict[str, int]:
         user = db.scalar(select(User).where(User.email == item["email"]))
         if user is None:
             user = User(
+                id=_seed_id(f"user:{item['email']}"),
                 full_name=item["full_name"],
                 email=item["email"],
                 password_hash=hash_password(item["password"]),
@@ -124,6 +135,7 @@ def seed_database(db: Session) -> dict[str, int]:
     )
     if classroom is None:
         classroom = ClassRoom(
+            id=_seed_id(f"class:{SEED_CLASS['semester']}:{SEED_CLASS['name']}"),
             name=SEED_CLASS["name"],
             lecturer_id=lecturer.id,
             semester=SEED_CLASS["semester"],
@@ -142,6 +154,7 @@ def seed_database(db: Session) -> dict[str, int]:
         )
         if problem is None:
             problem = Problem(
+                id=_seed_id(f"problem:{p_data['key']}"),
                 class_id=classroom.id,
                 title=p_data["title"],
                 description=p_data["description"],
@@ -151,9 +164,10 @@ def seed_database(db: Session) -> dict[str, int]:
             )
             db.add(problem)
             db.flush()
-            for tc in p_data["test_cases"]:
+            for idx, tc in enumerate(p_data["test_cases"], start=1):
                 db.add(
                     TestCase(
+                        id=_seed_id(f"testcase:{p_data['key']}:{idx}"),
                         problem_id=problem.id,
                         input_data=tc["input_data"],
                         expected_output=tc["expected_output"],
@@ -162,8 +176,7 @@ def seed_database(db: Session) -> dict[str, int]:
                 )
                 test_case_count += 1
         else:
-            existing_tc_count = len(problem.test_cases)
-            test_case_count += existing_tc_count
+            test_case_count += len(problem.test_cases)
         problem_count += 1
 
     db.commit()
