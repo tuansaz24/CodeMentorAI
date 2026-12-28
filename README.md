@@ -19,11 +19,18 @@ codementor-ai/
 ├── docker-compose.yml       # PostgreSQL 16 + Redis 7 (healthcheck, volume pgdata)
 ├── .env.example             # Mẫu biến môi trường (DB_URL, REDIS_URL, GEMINI_API_KEY, OLLAMA_*)
 ├── .gitignore               # Bỏ qua .venv, node_modules, .env, *.db
-├── backend/                 # FastAPI, SQLAlchemy (UUID/ENUM/JSONB), Alembic, seed_data & 12 API Contract
+├── docs/                    # ERD.md, API_CONTRACT.md, openapi.json, WEEK1_CHECKLIST.md
+├── backend/                 # FastAPI, SQLAlchemy (UUID/ENUM/JSONB), Alembic, seed_data & scripts/verify_week1.py
 ├── frontend/                # Khung giao diện (React/Next.js + Tailwind CSS + Monaco Editor — Tuần 2–4)
 ├── sandbox/                 # Khung Docker Sandbox cô lập C/C++, Java, Python (Tuần 2–4)
 └── analysis_engine/         # Khung AST (Tree-sitter + Winnowing 3 tầng) & LLM Service (Tuần 2–4)
 ```
+
+**Tài liệu chốt Tuần 1:**
+- [`docs/ERD.md`](docs/ERD.md) — Sơ đồ ERD (Mermaid) & ràng buộc 7 bảng `UUID / ENUM / JSONB`.
+- [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) — Đặc tả 12 RESTful API (`Bảng 2.14`) & JSON mẫu.
+- [`docs/openapi.json`](docs/openapi.json) — Schema OpenAPI import thẳng vào Postman / Thunder Client.
+- [`docs/WEEK1_CHECKLIST.md`](docs/WEEK1_CHECKLIST.md) — Checklist kiểm chứng đồng bộ cho cả 3 máy trước khi sang Tuần 2.
 
 ---
 
@@ -70,10 +77,13 @@ Dữ liệu mẫu tất định (`uuid5` giống hệt nhau trên cả 3 máy):
 
 ---
 
-## Kiểm thử nhanh (SQLite tạm, không cần bật Docker)
+## Kiểm thử nhanh
 ```powershell
 cd backend
+# Unit test (SQLite tạm, không cần bật Docker)
 .\.venv\Scripts\pytest.exe -v
+# Kiểm chứng toàn diện trên Docker PostgreSQL 16 + Redis 7 thật
+.\.venv\Scripts\python.exe scripts\verify_week1.py
 ```
 Kiểm tra: đủ 7 bảng & cột, `downgrade` → `upgrade` roundtrip, `seed_data` `UUID` idempotent, `ai_feedback.logic_flaws` kiểu mảng JSON, `GET /health`, `GET /api/problems`, `GET /api/submissions/mock`, và đủ 12 API Contract (`Bảng 2.14`) trong OpenAPI.
 

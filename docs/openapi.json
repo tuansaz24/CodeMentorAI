@@ -1,0 +1,1489 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CodeMentor AI API",
+    "description": "Khung API nền tảng CodeMentor AI đồng bộ với Báo cáo KLTN (Phần 1 & Chương 2, Bảng 2.14). Các endpoint Giai đoạn 2 trả 501 kèm tên nhánh phụ trách.",
+    "version": "0.2.0-synced"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health Check",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/problems": {
+      "get": {
+        "tags": [
+          "Problems"
+        ],
+        "summary": "List Problems",
+        "operationId": "list_problems_api_problems_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProblemSummaryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Problems Api Problems Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/mock": {
+      "get": {
+        "tags": [
+          "API Contract"
+        ],
+        "summary": "Get Mock Submission Contract",
+        "description": "JSON mẫu đồng bộ Báo cáo (§1.6.4, Bảng 2.13 & Huong_dan_2-v3).",
+        "operationId": "get_mock_submission_contract_api_submissions_mock_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionResultContract"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth (RBAC)"
+        ],
+        "summary": "Login",
+        "description": "[Công khai] Xác thực email/mật khẩu và cấp phát JWT Token + role.",
+        "operationId": "login_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth (RBAC)"
+        ],
+        "summary": "Get Current User",
+        "description": "[SV / GV / Admin] Lấy thông tin tài khoản hiện tại từ JWT.",
+        "operationId": "get_current_user_api_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/classes": {
+      "get": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "List Classes",
+        "description": "[GV / Admin] Xem danh sách lớp học theo học kỳ.",
+        "operationId": "list_classes_api_classes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClassOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Classes Api Classes Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Create Class",
+        "description": "[GV / Admin] Tạo mới lớp học theo học kỳ.",
+        "operationId": "create_class_api_classes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/classes/{id}/problems": {
+      "post": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Create Problem",
+        "description": "[GV / Admin] Tạo bài tập kèm time_limit_ms, memory_limit_kb và plagiarism_threshold.",
+        "operationId": "create_problem_api_classes__id__problems_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/problems/{id}/test-cases": {
+      "post": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Add Test Case",
+        "description": "[GV / Admin] Thêm bộ test-case công khai hoặc ẩn (is_hidden).",
+        "operationId": "add_test_case_api_problems__id__test_cases_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestCaseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Add Test Case Api Problems  Id  Test Cases Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/problems/{id}/seed-code": {
+      "post": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Upload Seed Code",
+        "description": "[GV / Admin] Nạp mã nguồn tham chiếu và lưu AST fingerprint tầng seed.",
+        "operationId": "upload_seed_code_api_problems__id__seed_code_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeedCodeCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Upload Seed Code Api Problems  Id  Seed Code Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions": {
+      "post": {
+        "tags": [
+          "Submissions & Sandbox"
+        ],
+        "summary": "Create Submission",
+        "description": "[Sinh viên] Nộp code, lưu PENDING, đẩy job Redis (LPUSH), trả 202 Accepted.",
+        "operationId": "create_submission_api_submissions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionAccepted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/submissions/{id}": {
+      "get": {
+        "tags": [
+          "Submissions & Sandbox"
+        ],
+        "summary": "Get Submission",
+        "description": "[SV (chủ) / GV] Lấy trạng thái chấm, runtime_ms, memory_kb và kết quả test công khai.",
+        "operationId": "get_submission_api_submissions__id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionResultContract"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/problems/{id}/plagiarism/scan": {
+      "post": {
+        "tags": [
+          "AST Plagiarism"
+        ],
+        "summary": "Scan Plagiarism",
+        "description": "[Giảng viên] Quét AST 3 tầng và trả ma trận điểm Jaccard (Heatmap).",
+        "operationId": "scan_plagiarism_api_problems__id__plagiarism_scan_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlagiarismScanResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{id}/ai-feedback": {
+      "get": {
+        "tags": [
+          "LLM Socratic Mentor"
+        ],
+        "summary": "Get Ai Feedback",
+        "description": "[SV (chủ) / GV] Lấy nhận xét Big-O, lỗ hổng tư duy (list) và gợi ý Socratic (JSON).",
+        "operationId": "get_ai_feedback_api_submissions__id__ai_feedback_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIFeedbackContract"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/sandbox-config": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get Sandbox Config",
+        "description": "[Admin] Đọc giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox.",
+        "operationId": "get_sandbox_config_api_admin_sandbox_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxConfig"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update Sandbox Config",
+        "description": "[Admin] Cập nhật giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox.",
+        "operationId": "update_sandbox_config_api_admin_sandbox_config_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxConfig"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/llm-quota": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get Llm Quota",
+        "description": "[Admin] Đọc cấu hình provider LLM, API key và hạn mức quota.",
+        "operationId": "get_llm_quota_api_admin_llm_quota_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMQuotaConfig"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update Llm Quota",
+        "description": "[Admin] Cập nhật cấu hình API key và hạn mức quota gọi mô hình LLM.",
+        "operationId": "update_llm_quota_api_admin_llm_quota_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LLMQuotaConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMQuotaConfig"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AIFeedbackContract": {
+        "properties": {
+          "time_complexity": {
+            "type": "string",
+            "title": "Time Complexity"
+          },
+          "space_complexity": {
+            "type": "string",
+            "title": "Space Complexity"
+          },
+          "logic_flaws": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Logic Flaws"
+          },
+          "optimization_hint": {
+            "type": "string",
+            "title": "Optimization Hint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "time_complexity",
+          "space_complexity",
+          "logic_flaws",
+          "optimization_hint"
+        ],
+        "title": "AIFeedbackContract",
+        "description": "Định dạng JSON bắt buộc của dịch vụ LLM (§1.6.4 & Bảng 2.13)."
+      },
+      "ClassCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "title": "Name"
+          },
+          "semester": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Semester"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "semester"
+        ],
+        "title": "ClassCreate"
+      },
+      "ClassOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "lecturer_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lecturer Id"
+          },
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "lecturer_id",
+          "semester"
+        ],
+        "title": "ClassOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          },
+          "redis": {
+            "type": "string",
+            "title": "Redis"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database",
+          "redis",
+          "version"
+        ],
+        "title": "HealthResponse"
+      },
+      "LLMQuotaConfig": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "gemini",
+              "ollama"
+            ],
+            "title": "Provider",
+            "default": "gemini"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Daily Limit"
+          },
+          "api_key_masked": {
+            "type": "string",
+            "title": "Api Key Masked",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "daily_limit"
+        ],
+        "title": "LLMQuotaConfig"
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "PlagiarismPairOut": {
+        "properties": {
+          "submission_a": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission A"
+          },
+          "submission_b": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission B"
+          },
+          "similarity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Similarity"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "same_class",
+              "historical",
+              "seed"
+            ],
+            "title": "Tier"
+          },
+          "matched_lines": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Matched Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_a",
+          "submission_b",
+          "similarity",
+          "tier"
+        ],
+        "title": "PlagiarismPairOut"
+      },
+      "PlagiarismResult": {
+        "properties": {
+          "max_similarity": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Max Similarity"
+          },
+          "matched_submission_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Submission Id"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "same_class",
+                  "historical",
+                  "seed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_similarity"
+        ],
+        "title": "PlagiarismResult"
+      },
+      "PlagiarismScanResponse": {
+        "properties": {
+          "problem_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Problem Id"
+          },
+          "threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Threshold"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/PlagiarismPairOut"
+            },
+            "type": "array",
+            "title": "Pairs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem_id",
+          "threshold"
+        ],
+        "title": "PlagiarismScanResponse"
+      },
+      "ProblemCreate": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "time_limit_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Time Limit Ms",
+            "default": 1000
+          },
+          "memory_limit_kb": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Memory Limit Kb",
+            "default": 65536
+          },
+          "plagiarism_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Plagiarism Threshold",
+            "default": 0.8
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "description"
+        ],
+        "title": "ProblemCreate"
+      },
+      "ProblemSummaryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Class Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "time_limit_ms": {
+            "type": "integer",
+            "title": "Time Limit Ms"
+          },
+          "memory_limit_kb": {
+            "type": "integer",
+            "title": "Memory Limit Kb"
+          },
+          "plagiarism_threshold": {
+            "type": "number",
+            "title": "Plagiarism Threshold"
+          },
+          "public_test_count": {
+            "type": "integer",
+            "title": "Public Test Count"
+          },
+          "hidden_test_count": {
+            "type": "integer",
+            "title": "Hidden Test Count"
+          },
+          "sample_tests": {
+            "items": {
+              "$ref": "#/components/schemas/PublicTestCaseOut"
+            },
+            "type": "array",
+            "title": "Sample Tests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "class_id",
+          "title",
+          "description",
+          "time_limit_ms",
+          "memory_limit_kb",
+          "plagiarism_threshold",
+          "public_test_count",
+          "hidden_test_count"
+        ],
+        "title": "ProblemSummaryOut"
+      },
+      "PublicTestCaseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "input_data": {
+            "type": "string",
+            "title": "Input Data"
+          },
+          "expected_output": {
+            "type": "string",
+            "title": "Expected Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "input_data",
+          "expected_output"
+        ],
+        "title": "PublicTestCaseOut"
+      },
+      "SandboxConfig": {
+        "properties": {
+          "cpu_limit": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Cpu Limit"
+          },
+          "memory_limit_mb": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Memory Limit Mb"
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Timeout Ms"
+          },
+          "pids_limit": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Pids Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cpu_limit",
+          "memory_limit_mb",
+          "timeout_ms",
+          "pids_limit"
+        ],
+        "title": "SandboxConfig"
+      },
+      "SeedCodeCreate": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "c",
+              "cpp",
+              "java",
+              "python"
+            ],
+            "title": "Language"
+          },
+          "source_code": {
+            "type": "string",
+            "title": "Source Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "source_code"
+        ],
+        "title": "SeedCodeCreate"
+      },
+      "SubmissionAccepted": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "CE",
+              "RE"
+            ],
+            "title": "Status",
+            "default": "PENDING"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id"
+        ],
+        "title": "SubmissionAccepted"
+      },
+      "SubmissionCreate": {
+        "properties": {
+          "problem_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Problem Id"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "c",
+              "cpp",
+              "java",
+              "python"
+            ],
+            "title": "Language"
+          },
+          "source_code": {
+            "type": "string",
+            "title": "Source Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem_id",
+          "language",
+          "source_code"
+        ],
+        "title": "SubmissionCreate"
+      },
+      "SubmissionResultContract": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "CE",
+              "RE"
+            ],
+            "title": "Status"
+          },
+          "runtime_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Ms"
+          },
+          "memory_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kb"
+          },
+          "plagiarism": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlagiarismResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ai_feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AIFeedbackContract"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id",
+          "status"
+        ],
+        "title": "SubmissionResultContract",
+        "description": "Hợp đồng JSON giao tiếp chung cho cả 3 thành viên (đồng bộ Báo cáo Word)."
+      },
+      "TestCaseCreate": {
+        "properties": {
+          "input_data": {
+            "type": "string",
+            "title": "Input Data"
+          },
+          "expected_output": {
+            "type": "string",
+            "title": "Expected Output"
+          },
+          "is_hidden": {
+            "type": "boolean",
+            "title": "Is Hidden",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_data",
+          "expected_output"
+        ],
+        "title": "TestCaseCreate"
+      },
+      "TokenResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "lecturer",
+              "student"
+            ],
+            "title": "Role"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "role",
+          "user"
+        ],
+        "title": "TokenResponse"
+      },
+      "UserOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "lecturer",
+              "student"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "role"
+        ],
+        "title": "UserOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

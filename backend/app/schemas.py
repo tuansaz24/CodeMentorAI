@@ -14,6 +14,7 @@ PlagiarismTier = Literal["same_class", "historical", "seed"]
 class HealthResponse(BaseModel):
     status: str
     database: str
+    redis: str
     version: str
 
 

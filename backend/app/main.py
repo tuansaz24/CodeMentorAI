@@ -11,6 +11,7 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+import redis as redis_lib
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
@@ -66,11 +67,28 @@ def _not_implemented(branch: str, feature: str) -> HTTPException:
     )
 
 
+def _check_redis() -> str:
+    try:
+        client = redis_lib.from_url(settings.REDIS_URL, socket_connect_timeout=1, socket_timeout=1)
+        try:
+            return "connected" if client.ping() else "unavailable"
+        finally:
+            client.close()
+    except Exception:
+        return "unavailable"
+
+
 # --- System & Phase 1 live endpoints ---
 @app.get("/health", response_model=HealthResponse, tags=["System"])
 def health_check(db: Session = Depends(get_db)) -> HealthResponse:
     db.execute(text("SELECT 1"))
-    return HealthResponse(status="ok", database="connected", version=settings.APP_VERSION)
+    redis_status = _check_redis()
+    return HealthResponse(
+        status="ok",
+        database="connected",
+        redis=redis_status,
+        version=settings.APP_VERSION,
+    )
 
 
 @app.get("/api/problems", response_model=list[ProblemSummaryOut], tags=["Problems"])
