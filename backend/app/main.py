@@ -155,7 +155,7 @@ def get_mock_submission_contract() -> SubmissionResultContract:
 @app.post("/api/auth/login", response_model=TokenResponse, tags=["Auth (RBAC)"])
 def login(_payload: LoginRequest) -> TokenResponse:
     """[Công khai] Xác thực email/mật khẩu và cấp phát JWT Token + role."""
-    raise _not_implemented("feat/auth-crud", "POST /api/auth/login")
+    raise _not_implemented("dev/long", "POST /api/auth/login")
 
 
 @app.get("/api/auth/me", response_model=UserOut, tags=["Auth (RBAC)"])
@@ -163,7 +163,7 @@ def get_current_user(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> UserOut:
     """[SV / GV / Admin] Lấy thông tin tài khoản hiện tại từ JWT."""
-    raise _not_implemented("feat/auth-crud", "GET /api/auth/me")
+    raise _not_implemented("dev/long", "GET /api/auth/me")
 
 
 @app.get("/api/classes", response_model=list[ClassOut], tags=["Classes & Problems"])
@@ -171,7 +171,7 @@ def list_classes(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> list[ClassOut]:
     """[GV / Admin] Xem danh sách lớp học theo học kỳ."""
-    raise _not_implemented("feat/auth-crud", "GET /api/classes")
+    raise _not_implemented("dev/long", "GET /api/classes")
 
 
 @app.post("/api/classes", response_model=ClassOut, tags=["Classes & Problems"])
@@ -180,7 +180,7 @@ def create_class(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> ClassOut:
     """[GV / Admin] Tạo mới lớp học theo học kỳ."""
-    raise _not_implemented("feat/auth-crud", "POST /api/classes")
+    raise _not_implemented("dev/long", "POST /api/classes")
 
 
 @app.post(
@@ -194,7 +194,7 @@ def create_problem(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> ProblemSummaryOut:
     """[GV / Admin] Tạo bài tập kèm time_limit_ms, memory_limit_kb và plagiarism_threshold."""
-    raise _not_implemented("feat/auth-crud", f"POST /api/classes/{id}/problems")
+    raise _not_implemented("dev/long", f"POST /api/classes/{id}/problems")
 
 
 @app.post("/api/problems/{id}/test-cases", tags=["Classes & Problems"])
@@ -204,7 +204,7 @@ def add_test_case(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict:
     """[GV / Admin] Thêm bộ test-case công khai hoặc ẩn (is_hidden)."""
-    raise _not_implemented("feat/auth-crud", f"POST /api/problems/{id}/test-cases")
+    raise _not_implemented("dev/long", f"POST /api/problems/{id}/test-cases")
 
 
 @app.post("/api/problems/{id}/seed-code", tags=["Classes & Problems"])
@@ -214,7 +214,7 @@ def upload_seed_code(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> dict:
     """[GV / Admin] Nạp mã nguồn tham chiếu và lưu AST fingerprint tầng seed."""
-    raise _not_implemented("feat/ast-engine", f"POST /api/problems/{id}/seed-code")
+    raise _not_implemented("dev/tam", f"POST /api/problems/{id}/seed-code")
 
 
 @app.post(
@@ -228,7 +228,7 @@ def create_submission(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> SubmissionAccepted:
     """[Sinh viên] Nộp code, lưu PENDING, đẩy job Redis (LPUSH), trả 202 Accepted."""
-    raise _not_implemented("feat/redis-queue", "POST /api/submissions")
+    raise _not_implemented("dev/tuan", "POST /api/submissions")
 
 
 @app.get(
@@ -241,7 +241,7 @@ def get_submission(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> SubmissionResultContract:
     """[SV (chủ) / GV] Lấy trạng thái chấm, runtime_ms, memory_kb và kết quả test công khai."""
-    raise _not_implemented("feat/redis-queue", f"GET /api/submissions/{id}")
+    raise _not_implemented("dev/tuan", f"GET /api/submissions/{id}")
 
 
 @app.post(
@@ -254,7 +254,7 @@ def scan_plagiarism(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> PlagiarismScanResponse:
     """[Giảng viên] Quét AST 3 tầng và trả ma trận điểm Jaccard (Heatmap)."""
-    raise _not_implemented("feat/ast-engine", f"POST /api/problems/{id}/plagiarism/scan")
+    raise _not_implemented("dev/tam", f"POST /api/problems/{id}/plagiarism/scan")
 
 
 @app.get(
@@ -267,7 +267,7 @@ def get_ai_feedback(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> AIFeedbackContract:
     """[SV (chủ) / GV] Lấy nhận xét Big-O, lỗ hổng tư duy (list) và gợi ý Socratic (JSON)."""
-    raise _not_implemented("feat/llm-feedback", f"GET /api/submissions/{id}/ai-feedback")
+    raise _not_implemented("dev/tam", f"GET /api/submissions/{id}/ai-feedback")
 
 
 @app.get("/api/admin/sandbox-config", response_model=SandboxConfig, tags=["Admin"])
@@ -275,7 +275,7 @@ def get_sandbox_config(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> SandboxConfig:
     """[Admin] Đọc giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox."""
-    raise _not_implemented("feat/docker-sandbox", "GET /api/admin/sandbox-config")
+    raise _not_implemented("dev/tuan", "GET /api/admin/sandbox-config")
 
 
 @app.put("/api/admin/sandbox-config", response_model=SandboxConfig, tags=["Admin"])
@@ -284,7 +284,7 @@ def update_sandbox_config(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> SandboxConfig:
     """[Admin] Cập nhật giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox."""
-    raise _not_implemented("feat/docker-sandbox", "PUT /api/admin/sandbox-config")
+    raise _not_implemented("dev/tuan", "PUT /api/admin/sandbox-config")
 
 
 @app.get("/api/admin/llm-quota", response_model=LLMQuotaConfig, tags=["Admin"])
@@ -292,7 +292,7 @@ def get_llm_quota(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> LLMQuotaConfig:
     """[Admin] Đọc cấu hình provider LLM, API key và hạn mức quota."""
-    raise _not_implemented("feat/llm-feedback", "GET /api/admin/llm-quota")
+    raise _not_implemented("dev/tam", "GET /api/admin/llm-quota")
 
 
 @app.put("/api/admin/llm-quota", response_model=LLMQuotaConfig, tags=["Admin"])
@@ -301,4 +301,4 @@ def update_llm_quota(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> LLMQuotaConfig:
     """[Admin] Cập nhật cấu hình API key và hạn mức quota gọi mô hình LLM."""
-    raise _not_implemented("feat/llm-feedback", "PUT /api/admin/llm-quota")
+    raise _not_implemented("dev/tam", "PUT /api/admin/llm-quota")

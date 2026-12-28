@@ -89,7 +89,8 @@ Kiểm tra: đủ 7 bảng & cột, `downgrade` → `upgrade` roundtrip, `seed_d
 
 ---
 
-## Chia 3 nhánh Giai đoạn 2 (Tuần 2 – Tuần 4)
-- **Vũ Xuân Tuấn:** `feat/docker-sandbox`, `feat/redis-queue`, `chore/db-update-*` (duy nhất Tuấn tạo migration DB)
-- **Trần Đức Long:** `feat/auth-crud`, `feat/monaco-editor`, `feat/plagiarism-ui`
-- **Nguyễn Văn Tâm:** `feat/ast-engine`, `feat/llm-feedback`, `feat/eval-testing`
+## Quy ước nhánh Git (1 người = 1 nhánh riêng, commit theo tuần)
+Mỗi thành viên chỉ làm việc trên **1 nhánh duy nhất** và commit theo từng tuần (`feat(week1): ...`, `feat(week2): ...`, `feat(week3): ...`, `feat(week4): ...`), cuối mỗi tuần mở Pull Request gộp vào `main`:
+- **Vũ Xuân Tuấn:** `dev/tuan` *(System, DB & Sandbox — duy nhất Tuấn tạo migration DB)*
+- **Trần Đức Long:** `dev/long` *(Web Full-stack & UI/UX)*
+- **Nguyễn Văn Tâm:** `dev/tam` *(AI, AST & Kiểm thử)*

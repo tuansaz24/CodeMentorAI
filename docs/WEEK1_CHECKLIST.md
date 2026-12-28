@@ -1,7 +1,7 @@
-# Checklist Hoàn tất Tuần 1 (Giai đoạn 1) — Nhánh `feat/week1-tuan-foundation`
+# Checklist Hoàn tất Tuần 1 (Giai đoạn 1) — Nhánh `dev/tuan`
 
 Phụ trách đầu mối DB & System: **Vũ Xuân Tuấn** (`MSV: 23103100035`)  
-GVHD: **ThS. Trần Thị Huệ** | Nhóm: Tuấn · Long · Tâm (UNETI)
+GVHD: **ThS. Trần Thị Huệ** | Nhóm: Tuấn (`dev/tuan`) · Long (`dev/long`) · Tâm (`dev/tam`) — UNETI
 
 ## Phần việc của Vũ Xuân Tuấn (System, DB & Sandbox)
 - [x] Khởi tạo cấu trúc monorepo (`backend/`, `frontend/`, `sandbox/`, `analysis_engine/`, `docs/`).
@@ -26,4 +26,4 @@ GVHD: **ThS. Trần Thị Huệ** | Nhóm: Tuấn · Long · Tâm (UNETI)
    ```
 2. **DBeaver:** mở kết nối `localhost:5432`, DB `codementor`, user `admin`, pass `password123` → xác nhận đủ **7 bảng**, `id` kiểu `uuid`, 3 kiểu `ENUM`, 2 cột `jsonb`, và đủ `4 users / 1 class / 3 problems / 12 test_cases`.
 3. **Long** xác nhận mock JSON (`GET /api/submissions/mock`) đủ trường hiển thị UI; **Tâm** xác nhận `ast_fingerprints` + `ai_feedback.logic_flaws` (`JSONB` array) và điền `GEMINI_API_KEY` trong `.env`.
-4. Push nhánh `feat/week1-tuan-foundation` → mở **Pull Request** vào `main` → review & merge để bắt đầu **Tuần 2** (`feat/docker-sandbox`, `feat/auth-crud`, `feat/ast-engine`).
+4. Mỗi người giữ **1 nhánh riêng duy nhất** (`dev/tuan`, `dev/long`, `dev/tam`), làm xong tuần nào commit/push tuần đó lên nhánh riêng của mình (VD: `feat(week1): ...`, `feat(week2): ...`), sau đó mở **Pull Request** vào `main` khi chốt mốc tuần để nhóm đồng bộ.

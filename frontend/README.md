@@ -3,7 +3,7 @@
 Thư mục khung trên nhánh `main` — đã đồng bộ theo `Bao_cao_KLTN_CodeMentor_AI_Phan_1_va_2.docx` và `Huong_dan_2_Sau_khi_chia_nhanh_va_Phoi_hop_nhom-v3.docx`.
 
 ## Phụ trách (Tuần 2 – Tuần 4)
-- **Trần Đức Long** — các nhánh: `feat/auth-crud`, `feat/monaco-editor`, `feat/plagiarism-ui`.
+- **Trần Đức Long** — nhánh riêng duy nhất: `dev/long` (commit theo từng tuần `week1` → `week4`).
 
 ## Hợp đồng API (Bảng 2.14 — không dùng tiền tố `/v1/`)
 Mọi endpoint nghiệp vụ (trừ `POST /api/auth/login`) dùng header `Authorization: Bearer <JWT>`.

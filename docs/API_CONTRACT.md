@@ -19,20 +19,20 @@
 
 *(Ở Tuần 1 các endpoint Tuần 2–4 trả `501 Not Implemented` kèm tên nhánh phụ trách.)*
 
-| STT | Phương thức | Endpoint | Quyền truy cập | Nhánh Giai đoạn 2 | Chức năng chính |
+| STT | Phương thức | Endpoint | Quyền truy cập | Nhánh riêng | Chức năng chính |
 | :-: | :---: | :--- | :---: | :--- | :--- |
-| 1 | `POST` | `/api/auth/login` | Công khai | `feat/auth-crud` | Xác thực email/mật khẩu và cấp phát JWT Token + `role`. |
-| 2 | `GET` | `/api/auth/me` | SV / GV / Admin | `feat/auth-crud` | Lấy thông tin tài khoản hiện tại từ JWT. |
-| 3 | `GET` / `POST` | `/api/classes` | GV / Admin | `feat/auth-crud` | Xem danh sách hoặc tạo mới lớp học theo học kỳ. |
-| 4 | `POST` | `/api/classes/{id}/problems` | GV / Admin | `feat/auth-crud` | Tạo bài tập kèm `time_limit_ms`, `memory_limit_kb`, `plagiarism_threshold`. |
-| 5 | `POST` | `/api/problems/{id}/test-cases` | GV / Admin | `feat/auth-crud` | Thêm bộ test-case công khai hoặc ẩn (`is_hidden`). |
-| 6 | `POST` | `/api/problems/{id}/seed-code` | GV / Admin | `feat/ast-engine` | Nạp mã nguồn tham chiếu và lưu AST fingerprint tầng `seed`. |
-| 7 | `POST` | `/api/submissions` | Sinh viên | `feat/redis-queue` | Nộp code, lưu `PENDING`, đẩy job Redis (`LPUSH`), trả **`202 Accepted`**. |
-| 8 | `GET` | `/api/submissions/{id}` | SV (chủ) / GV | `feat/redis-queue` | Lấy trạng thái chấm, `runtime_ms`, `memory_kb` và kết quả test công khai. |
-| 9 | `POST` | `/api/problems/{id}/plagiarism/scan` | Giảng viên | `feat/ast-engine` | Quét AST 3 tầng và trả ma trận điểm Jaccard (Heatmap + highlight). |
-| 10 | `GET` | `/api/submissions/{id}/ai-feedback` | SV (chủ) / GV | `feat/llm-feedback` | Lấy nhận xét Big-O, `logic_flaws` (`list[str]`) và gợi ý Socratic (cache Redis theo AST Hash). |
-| 11 | `GET` / `PUT` | `/api/admin/sandbox-config` | Admin | `feat/docker-sandbox` | Đọc và cập nhật giới hạn CPU, RAM, timeout, `pids-limit`. |
-| 12 | `GET` / `PUT` | `/api/admin/llm-quota` | Admin | `feat/llm-feedback` | Quản lý provider (`gemini` / `ollama`), API key và hạn mức quota LLM. |
+| 1 | `POST` | `/api/auth/login` | Công khai | `dev/long` | Xác thực email/mật khẩu và cấp phát JWT Token + `role`. |
+| 2 | `GET` | `/api/auth/me` | SV / GV / Admin | `dev/long` | Lấy thông tin tài khoản hiện tại từ JWT. |
+| 3 | `GET` / `POST` | `/api/classes` | GV / Admin | `dev/long` | Xem danh sách hoặc tạo mới lớp học theo học kỳ. |
+| 4 | `POST` | `/api/classes/{id}/problems` | GV / Admin | `dev/long` | Tạo bài tập kèm `time_limit_ms`, `memory_limit_kb`, `plagiarism_threshold`. |
+| 5 | `POST` | `/api/problems/{id}/test-cases` | GV / Admin | `dev/long` | Thêm bộ test-case công khai hoặc ẩn (`is_hidden`). |
+| 6 | `POST` | `/api/problems/{id}/seed-code` | GV / Admin | `dev/tam` | Nạp mã nguồn tham chiếu và lưu AST fingerprint tầng `seed`. |
+| 7 | `POST` | `/api/submissions` | Sinh viên | `dev/tuan` | Nộp code, lưu `PENDING`, đẩy job Redis (`LPUSH`), trả **`202 Accepted`**. |
+| 8 | `GET` | `/api/submissions/{id}` | SV (chủ) / GV | `dev/tuan` | Lấy trạng thái chấm, `runtime_ms`, `memory_kb` và kết quả test công khai. |
+| 9 | `POST` | `/api/problems/{id}/plagiarism/scan` | Giảng viên | `dev/tam` | Quét AST 3 tầng và trả ma trận điểm Jaccard (Heatmap + highlight). |
+| 10 | `GET` | `/api/submissions/{id}/ai-feedback` | SV (chủ) / GV | `dev/tam` | Lấy nhận xét Big-O, `logic_flaws` (`list[str]`) và gợi ý Socratic (cache Redis theo AST Hash). |
+| 11 | `GET` / `PUT` | `/api/admin/sandbox-config` | Admin | `dev/tuan` | Đọc và cập nhật giới hạn CPU, RAM, timeout, `pids-limit`. |
+| 12 | `GET` / `PUT` | `/api/admin/llm-quota` | Admin | `dev/tam` | Quản lý provider (`gemini` / `ollama`), API key và hạn mức quota LLM. |
 
 ## 3. JSON mẫu chuẩn (`GET /api/submissions/mock`)
 

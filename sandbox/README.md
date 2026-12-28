@@ -3,7 +3,7 @@
 Thư mục khung trên nhánh `main` — đã đồng bộ theo `Bao_cao_KLTN_CodeMentor_AI_Phan_1_va_2.docx` và `Huong_dan_2_Sau_khi_chia_nhanh_va_Phoi_hop_nhom-v3.docx`.
 
 ## Phụ trách (Tuần 2 – Tuần 4)
-- **Vũ Xuân Tuấn** — các nhánh: `feat/docker-sandbox`, `feat/redis-queue`, `chore/db-update-*`.
+- **Vũ Xuân Tuấn** — nhánh riêng duy nhất: `dev/tuan` (commit theo từng tuần `week1` → `week4`).
 
 ## Nguyên tắc kỹ thuật bắt buộc (`SandboxRunnerService` — §1.4 & Hình 2.10)
 - Backend `POST /api/submissions` ghi trạng thái `PENDING`, đẩy job vào Redis bằng `LPUSH` và trả ngay `202 Accepted`.

@@ -3,7 +3,7 @@
 Thư mục khung trên nhánh `main` — đã đồng bộ theo `Bao_cao_KLTN_CodeMentor_AI_Phan_1_va_2.docx` và `Huong_dan_2_Sau_khi_chia_nhanh_va_Phoi_hop_nhom-v3.docx`.
 
 ## Phụ trách (Tuần 2 – Tuần 4)
-- **Nguyễn Văn Tâm** — các nhánh: `feat/ast-engine`, `feat/llm-feedback`, `feat/eval-testing`.
+- **Nguyễn Văn Tâm** — nhánh riêng duy nhất: `dev/tam` (commit theo từng tuần `week1` → `week4`).
 
 ## Phạm vi kỹ thuật (khớp Chương 1 §1.5–1.6 & Chương 2)
 1. **Dịch vụ AST chống đạo văn (`ASTPlagiarismService`):**
