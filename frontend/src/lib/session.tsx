@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
+import { SESSION_EXPIRED_EVENT } from "@/lib/api/http";
 import { tokenStore } from "@/lib/token";
 import type { Role, User } from "@/lib/types";
 
@@ -35,6 +36,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
+  }, []);
+
+  // Token hết hạn hoặc tài khoản bị khóa giữa chừng: xóa phiên, <RequireRole> sẽ đưa về trang đăng nhập.
+  useEffect(() => {
+    const onExpired = () => {
+      tokenStore.clear();
+      setState({ status: "guest" });
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
   const session = useMemo<Session>(
