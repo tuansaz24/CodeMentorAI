@@ -42,7 +42,7 @@ describe("Dựng ma trận", () => {
     expect(matrix!.columns.map((column) => column.label)).toEqual(["1", "2", "3", "4", "5", "6"]);
   });
 
-  it("chỉ thêm cột khóa trước, mã mẫu khi có dữ liệu", () => {
+  it("chỉ thêm cột lớp khác, mã mẫu khi có dữ liệu", () => {
     const entries = [entry("a"), entry("b"), entry("x", "python", "seed")];
     const [matrix] = buildMatrices(scan(entries, [pair("a", "b", 0.1), pair("a", "x", 0.8, "seed")]));
     expect(matrix!.columns.at(-1)).toEqual({ key: "seed", label: "Mã mẫu", tier: "seed" });

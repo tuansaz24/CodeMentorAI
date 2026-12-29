@@ -42,7 +42,7 @@ export const LANGUAGE_LABEL: Record<Language, string> = {
 
 export const TIER_LABEL: Record<Tier, string> = {
   same_class: "Cùng lớp",
-  historical: "Khóa trước",
+  historical: "Lớp khác",
   seed: "Mã mẫu",
 };
 

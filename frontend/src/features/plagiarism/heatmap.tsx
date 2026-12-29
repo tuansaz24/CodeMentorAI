@@ -40,7 +40,7 @@ export function Heatmap({ matrix, onOpen }: { matrix: Matrix; onOpen: (match: Ma
     return { row, column: columns.findIndex((column) => matrix.cell(rows[row]!, column)) };
   });
   const size = rows.length > 18 ? "size-[2.125rem] text-xs" : "size-10 text-sm";
-  // Chừa chỗ trước cột đầu cho nét khoanh khỏi bị cột tên che, và tách cột khóa trước, mã mẫu ra khỏi các bạn cùng lớp.
+  // Chừa chỗ trước cột đầu cho nét khoanh khỏi bị cột tên che, và tách cột lớp khác, mã mẫu ra khỏi các bạn cùng lớp.
   const gap = (c: number) => (c === 0 ? "pl-1" : columns[c]!.tier ? "pl-2" : "");
 
   function onKeyDown(event: KeyboardEvent) {

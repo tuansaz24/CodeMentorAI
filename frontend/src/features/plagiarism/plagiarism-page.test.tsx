@@ -37,7 +37,7 @@ describe("Đối chiếu mã nguồn", () => {
   it("hiện ma trận, cặp vượt ngưỡng và bài không so được", async () => {
     const { grid } = await scanTwoSum();
     expect(screen.getByRole("status").textContent).toBe(
-      "Đã so 9 bài trong lớp, 1 bài khóa trước và 1 mã mẫu. Có 5 cặp giống nhau từ 50% trở lên.",
+      "Đã so 9 bài trong lớp, 1 bài lớp khác và 1 mã mẫu. Có 5 cặp giống nhau từ 50% trở lên.",
     );
     expect(within(grid).getAllByRole("row")).toHaveLength(10);
     expect(within(grid).getByRole("button", { name: "Đỗ Khánh Linh và Khóa trước 1 giống nhau 96%, vượt ngưỡng" })).toBeTruthy();
