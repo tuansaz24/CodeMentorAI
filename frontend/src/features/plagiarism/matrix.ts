@@ -19,7 +19,7 @@ export interface Match {
 export interface Column {
   key: string;
   label: string;
-  /** Có ở cột khóa trước và mã mẫu; cột của sinh viên thì bỏ trống. */
+  /** Có ở cột lớp khác và mã mẫu; cột của sinh viên thì bỏ trống. */
   tier?: Tier;
 }
 

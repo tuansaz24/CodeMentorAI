@@ -38,7 +38,7 @@ export function PlagiarismPage() {
     <>
       <PageHeader
         title="Đối chiếu mã nguồn"
-        description="So cấu trúc bài nộp của các sinh viên với nhau, với bài khóa trước và với mã mẫu. Đổi tên biến hay thêm chú thích không làm thay đổi kết quả."
+        description="So cấu trúc bài nộp của các sinh viên với nhau, với bài của lớp khác, khóa trước và với mã mẫu. Đổi tên biến hay thêm chú thích không làm thay đổi kết quả."
       />
       {classes.loading && <LoadingRows label="Đang tải danh sách bài tập" />}
       {classes.error && <ApiErrorNotice error={classes.error} onRetry={classes.reload} />}
@@ -135,10 +135,10 @@ function ScanResult({ scan }: { scan: PlagiarismScan }) {
 function summarize({ entries }: PlagiarismScan): string {
   const count = (tier: Tier) => entries.filter((entry) => entry.tier === tier).length;
   const parts = [`${count("same_class")} bài trong lớp`];
-  if (count("historical")) parts.push(`${count("historical")} bài khóa trước`);
+  if (count("historical")) parts.push(`${count("historical")} bài lớp khác`);
   if (count("seed")) parts.push(`${count("seed")} mã mẫu`);
-  // Máy chủ nhận ra bài khóa trước nhờ trùng tên bài tập, nên nói rõ để giảng viên biết đường đặt tên.
-  const missing = count("historical") ? "" : " Không tìm thấy bài khóa trước nào có cùng tên bài tập.";
+  // Máy chủ nhận ra cùng một bài tập ở lớp khác nhờ trùng tên, nên nói rõ để giảng viên biết đường đặt tên.
+  const missing = count("historical") ? "" : " Không lớp nào khác có bài nộp cho bài tập trùng tên.";
   return `Đã so ${new Intl.ListFormat("vi").format(parts)}.${missing}`;
 }
 
