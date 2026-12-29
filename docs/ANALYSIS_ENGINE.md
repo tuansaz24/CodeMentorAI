@@ -58,6 +58,14 @@ Chọn tạm `k = 5`, `w = 4`, bỏ qua bài dưới 20 token; sẽ đo và ch�
 - Bài lỗi biên dịch và bài quá ngắn được liệt kê riêng kèm lý do, không cảnh báo tự động.
 - Kết quả chỉ để giảng viên xem xét. Hệ thống không kết luận ai chép bài.
 
+Cách chọn bài từ CSDL, nằm trong `backend/app/services/corpus.py`:
+
+- Mỗi sinh viên một bài: bài đúng gần nhất; chưa đúng thì bài gần nhất biên dịch được.
+- CSDL không có mã bài tập dùng chung giữa các lớp, nên hai bài tập **trùng tên** được coi là một, không phân biệt chữ hoa và khoảng trắng.
+- Chỉ lấy bài của lớp khác nộp trước bài cuối cùng của lớp đang quét, để khóa sau không bị gọi là "khóa trước".
+- Bài của lớp khác chỉ có nhãn "Khóa trước 1" (khác học kỳ) hoặc "Lớp khác 1" (cùng học kỳ), và mã nguồn đã xóa chú thích.
+- Mã mẫu là một dòng `submissions` đứng tên giảng viên, có dấu vân tay tầng `seed`. Danh sách bài nộp và thống kê không tính các dòng này. Lúc nạp, hệ thống báo ngay nếu chọn nhầm ngôn ngữ.
+
 Dấu vân tay lưu trong cột `hash_values_json`, kèm chuỗi token và số dòng của từng token để tô đúng dòng trùng. Đổi cách chuẩn hóa thì tăng `NORMALIZER_VERSION`, lần quét sau sẽ tính lại.
 
 ## 2. Trợ giảng LLM
@@ -82,7 +90,7 @@ Khuôn được gửi kèm yêu cầu để LLM trả đúng dạng, rồi kiể
 ### 2.3. Không đưa lời giải
 
 - Lời nhắc cấm viết mã, mã giả và nêu đích danh lời giải.
-- Câu trả lời đi qua bộ lọc trong `feedback.py`: có khối mã, hoặc có từ hai dấu hiệu câu lệnh trở lên trong một đoạn, thì yêu cầu viết lại.
+- Câu trả lời đi qua bộ lọc trong `feedback.py`: có khối mã, hoặc có từ hai dấu hiệu câu lệnh trở lên trong một đoạn, thì yêu cầu viết lại. Viết lại vẫn còn mã thì cắt bỏ những câu đó trước khi lưu.
 
 ### 2.4. Quyền riêng tư và chỉ dẫn cài trong mã
 
@@ -92,6 +100,38 @@ Khuôn được gửi kèm yêu cầu để LLM trả đúng dạng, rồi kiể
 ### 2.5. Dùng lại nhận xét
 
 Hai bài chỉ khác chú thích, trình bày và tên tự đặt có cùng `ast_hash` nên dùng chung nhận xét. Khác một hằng số, một phép so sánh hay một hàm thư viện thì khác băm, vì khi đó lỗi có thể khác nhau. Do nhận xét được dùng chung, lời nhắc dặn không nhắc tên biến.
+
+Khóa bộ nhớ đệm là băm của chính lời nhắc, trong đó mã nguồn được thay bằng `ast_hash`. Sửa đề bài hay sửa lời nhắc thì khóa tự đổi, nên không có nhận xét cũ nào bị dùng nhầm.
+
+### 2.6. Từ lúc bấm "Xem nhận xét AI" tới lúc có nhận xét
+
+```
+đã có trong bảng ai_feedback ─────────> trả luôn
+Redis có nhận xét của bài cùng cấu trúc ─> lưu vào ai_feedback, trả
+còn lượt trong ngày ──> hỏi Gemini ──(lỗi)──> hỏi Ollama ──> kiểm khuôn, lọc mã ──> lưu Redis và ai_feedback, trả
+```
+
+| Sự cố | Hệ thống làm gì |
+|---|---|
+| Mô hình trả sai khuôn | Nhắc lại khuôn và hỏi thêm một lần, vẫn sai thì sang mô hình dự phòng |
+| Gemini báo lỗi, hết lượt hoặc quá 40 giây | Chuyển sang Ollama |
+| Không mô hình nào trả lời | Báo `503`, mời thử lại sau. Kết quả chấm không đổi |
+| Hết hạn mức trong ngày | Báo `429`. Bài đã có nhận xét vẫn xem được |
+| Mất Redis | Báo `503` cho nhận xét mới. Nhận xét đã lưu trong PostgreSQL vẫn xem được |
+
+Mỗi lúc chỉ có tối đa 10 yêu cầu được chờ mô hình, và khi chờ thì không giữ kết nối CSDL, nên AI chậm không làm nghẽn đăng nhập hay nộp bài.
+
+### 2.7. Cấu hình
+
+Giá trị ban đầu nằm trong `.env`. Quản trị viên đổi trên trang **Cấu hình hệ thống**; khóa API và tên mô hình được thử với Google hoặc Ollama trước khi lưu, không dùng được thì giữ cấu hình cũ. Chọn Ollama nghĩa là mã nguồn không rời khỏi máy chủ, nên khi Ollama hỏng hệ thống không quay sang Gemini.
+
+| Khóa trong Redis | Nội dung | Giữ trong |
+|---|---|---|
+| `llm:config` | Cấu hình đã lưu. Khóa API được mã hóa bằng khóa suy ra từ `JWT_SECRET` | Không hết hạn |
+| `llm:used:2026-12-29` | Số lượt đã hỏi mô hình trong ngày, theo giờ Việt Nam | 2 ngày |
+| `llm:feedback:<băm>` | Nhận xét để dùng lại | 30 ngày |
+
+Bảy bảng của báo cáo không có bảng cấu hình nên phần này nằm ở Redis. Xóa container Redis thì cấu hình quay về `.env`, và đổi `JWT_SECRET` thì phải nhập lại khóa API.
 
 ## 3. Chạy thử
 

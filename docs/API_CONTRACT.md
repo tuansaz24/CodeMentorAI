@@ -80,9 +80,9 @@ Hợp đồng hiện chỉ có trạng thái chung của bài nộp, nên giao d
 - Test ẩn **không** kèm `input_data`, `expected_output`, `actual_output`.
 - `compile_output` chỉ có khi `status` là `CE`.
 
-### 2.3. Đề xuất bổ sung cho `POST /api/problems/{id}/plagiarism/scan` (chờ `dev/tam`)
+### 2.3. Dữ liệu trả về của `POST /api/problems/{id}/plagiarism/scan`
 
-Ma trận cần tên và mã nguồn của từng bài để ghi nhãn hàng, cột và tô dòng trùng, nên ngoài `problem_id`, `threshold`, `pairs`, giao diện đọc thêm `entries` và `skipped`:
+Ma trận cần tên và mã nguồn của từng bài để ghi nhãn hàng, cột và tô dòng trùng, nên ngoài `problem_id`, `threshold`, `pairs` còn có `entries` và `skipped`:
 
 ```json
 {
@@ -103,8 +103,31 @@ Ma trận cần tên và mã nguồn của từng bài để ghi nhãn hàng, c�
 
 - `pairs` có đủ mọi cặp trong lớp, kể cả cặp giống nhau rất ít. Với khóa trước và mã mẫu thì mỗi sinh viên chỉ kèm bài giống nhất.
 - `submission_a` luôn là bài của sinh viên trong lớp. Mỗi phần tử của `matched_lines` là `[dòng của a, dòng của b]`, đếm từ 1.
-- Bài khóa trước phải ẩn danh: `label` chỉ ghi "Khóa trước 1", và mã nguồn bỏ hết chú thích vì chú thích hay chứa họ tên, mã sinh viên.
+- Tầng `historical` gồm bài của lớp khác và khóa trước, đều ẩn danh: `label` chỉ ghi "Lớp khác 1" hoặc "Khóa trước 1", và mã nguồn bỏ hết chú thích vì chú thích hay chứa họ tên, mã sinh viên. Hai lớp ra cùng một bài tập khi **tên bài tập trùng nhau**.
 - `skipped` là các bài không so được (lỗi biên dịch, quá ngắn) kèm lý do để hiện cho giảng viên.
+
+`POST /api/problems/{id}/seed-code` trả `{"submission_id": "…"}`. Mã mẫu dài tối đa 65 536 ký tự; chọn nhầm ngôn ngữ thì trả `422` kèm tên ngôn ngữ đúng.
+
+### 2.4. Trợ giảng AI
+
+`GET /api/submissions/{id}/ai-feedback` trả đúng khuôn `ai_feedback` ở mục 3. Lần gọi đầu có thể mất vài giây vì phải hỏi mô hình, các lần sau đọc lại từ CSDL.
+
+| Mã | Khi nào |
+| :---: | :--- |
+| `409` | Bài còn `PENDING`. |
+| `429` | Hết hạn mức gọi mô hình trong ngày. |
+| `503` | Cả hai mô hình đều không trả lời, hoặc mất Redis. |
+
+`GET /api/admin/llm-quota` trả cấu hình đang dùng. `updated_at` là `null` khi chưa ai lưu cấu hình, tức là đang dùng giá trị trong `.env`.
+
+```json
+{
+  "provider": "gemini", "model": "gemini-3.5-flash-lite", "daily_limit": 500,
+  "api_key_masked": "****9876", "used_today": 12, "updated_at": "2026-12-29T07:15:00Z"
+}
+```
+
+`PUT /api/admin/llm-quota` nhận `provider`, `model`, `daily_limit` và `api_key` (bỏ trống thì giữ khóa cũ). Khóa hoặc tên mô hình không dùng được thì trả `422` kèm lý do và giữ cấu hình cũ.
 
 ## 3. JSON mẫu chuẩn (`GET /api/submissions/mock`)
 

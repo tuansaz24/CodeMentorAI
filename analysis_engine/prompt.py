@@ -1,12 +1,10 @@
 """Lời nhắc theo ngữ cảnh cho trợ giảng Socratic (mục 1.6.3 và 1.6.5 của báo cáo)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from hashlib import blake2b
 
 from .languages import blank_comments
-from .structure import Structure
-
-# Tăng số này mỗi khi sửa lời nhắc, để nhận xét cũ trong bộ nhớ đệm không bị dùng lại.
-PROMPT_VERSION = 1
+from .structure import Structure, ast_hash
 
 MAX_SOURCE_CHARS = 20_000
 MAX_SAMPLES = 3
@@ -97,3 +95,13 @@ Giới hạn thời gian {ctx.time_limit_ms} ms, giới hạn bộ nhớ {ctx.me
 </bai_lam>
 
 Hãy nhận xét bài làm trên."""
+
+
+def cache_key(ctx: ReviewContext) -> str:
+    """Khóa bộ nhớ đệm: băm của lời nhắc, trong đó mã nguồn thay bằng AST hash và bỏ số đo của riêng lần chạy.
+
+    Các bài cùng đề, cùng kết quả chấm và cùng cấu trúc dùng chung một nhận xét. Sửa đề bài hay sửa lời nhắc thì
+    khóa tự đổi, nên nhận xét cũ không bị dùng nhầm.
+    """
+    shared = replace(ctx, source_code=ast_hash(ctx.source_code, ctx.language), runtime_ms=None, memory_kb=None)
+    return blake2b((SYSTEM_PROMPT + build_prompt(shared)).encode(), digest_size=16).hexdigest()
