@@ -6,74 +6,6 @@
     "version": "0.2.0-synced"
   },
   "paths": {
-    "/health": {
-      "get": {
-        "tags": [
-          "System"
-        ],
-        "summary": "Health Check",
-        "operationId": "health_check_health_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/problems": {
-      "get": {
-        "tags": [
-          "Problems"
-        ],
-        "summary": "List Problems",
-        "operationId": "list_problems_api_problems_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ProblemSummaryOut"
-                  },
-                  "type": "array",
-                  "title": "Response List Problems Api Problems Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/submissions/mock": {
-      "get": {
-        "tags": [
-          "API Contract"
-        ],
-        "summary": "Get Mock Submission Contract",
-        "description": "JSON mẫu đồng bộ Báo cáo (§1.6.4, Bảng 2.13 & Huong_dan_2-v3).",
-        "operationId": "get_mock_submission_contract_api_submissions_mock_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmissionResultContract"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -121,9 +53,9 @@
         "tags": [
           "Auth (RBAC)"
         ],
-        "summary": "Get Current User",
+        "summary": "Get Me",
         "description": "[SV / GV / Admin] Lấy thông tin tài khoản hiện tại từ JWT.",
-        "operationId": "get_current_user_api_auth_me_get",
+        "operationId": "get_me_api_auth_me_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -149,7 +81,7 @@
           "Classes & Problems"
         ],
         "summary": "List Classes",
-        "description": "[GV / Admin] Xem danh sách lớp học theo học kỳ.",
+        "description": "[GV / Admin] Xem danh sách lớp học theo học kỳ. Giảng viên chỉ thấy lớp mình phụ trách.",
         "operationId": "list_classes_api_classes_get",
         "responses": {
           "200": {
@@ -158,7 +90,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ClassOut"
+                    "$ref": "#/components/schemas/ClassSummaryOut"
                   },
                   "type": "array",
                   "title": "Response List Classes Api Classes Get"
@@ -184,7 +116,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ClassCreate"
+                "$ref": "#/components/schemas/ClassCreateIn"
               }
             }
           },
@@ -196,7 +128,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ClassOut"
+                  "$ref": "#/components/schemas/ClassSummaryOut"
                 }
               }
             }
@@ -219,7 +151,291 @@
         ]
       }
     },
+    "/api/classes/{id}": {
+      "get": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Get Class",
+        "description": "[GV phụ trách / Admin] Xem một lớp học.",
+        "operationId": "get_class_api_classes__id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Update Class",
+        "description": "[GV phụ trách / Admin] Sửa tên lớp, học kỳ; quản trị viên đổi được giảng viên phụ trách.",
+        "operationId": "update_class_api_classes__id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Delete Class",
+        "description": "[GV phụ trách / Admin] Xóa lớp cùng toàn bộ bài tập, test-case và bài nộp bên trong.",
+        "operationId": "delete_class_api_classes__id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Xóa cả khi lớp đã có bài nộp của sinh viên.",
+              "default": false,
+              "title": "Force"
+            },
+            "description": "Xóa cả khi lớp đã có bài nộp của sinh viên."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/classes/{id}/stats": {
+      "get": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Class Stats",
+        "description": "[GV phụ trách / Admin] Thống kê kết quả cả lớp theo từng bài tập và từng trạng thái chấm.",
+        "operationId": "class_stats_api_classes__id__stats_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassStatsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/problems": {
+      "get": {
+        "tags": [
+          "Classes & Problems",
+          "Problems"
+        ],
+        "summary": "List Problems",
+        "operationId": "list_problems_api_problems_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProblemSummaryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Problems Api Problems Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/classes/{id}/problems": {
+      "get": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "List Class Problems",
+        "description": "[GV phụ trách / Admin] Danh sách bài tập của một lớp.",
+        "operationId": "list_class_problems_api_classes__id__problems_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProblemSummaryOut"
+                  },
+                  "title": "Response List Class Problems Api Classes  Id  Problems Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "Classes & Problems"
@@ -249,7 +465,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProblemCreate"
+                "$ref": "#/components/schemas/ProblemCreateIn"
               }
             }
           }
@@ -278,7 +494,216 @@
         }
       }
     },
+    "/api/problems/{id}": {
+      "get": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Get Problem",
+        "description": "[SV / GV / Admin] Đề bài, ràng buộc và các test công khai của một bài tập.",
+        "operationId": "get_problem_api_problems__id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetailOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Update Problem",
+        "description": "[GV phụ trách / Admin] Sửa đề bài, giới hạn tài nguyên hoặc ngưỡng cảnh báo đạo văn.",
+        "operationId": "update_problem_api_problems__id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemSummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Delete Problem",
+        "description": "[GV phụ trách / Admin] Xóa bài tập cùng test-case và bài nộp của nó.",
+        "operationId": "delete_problem_api_problems__id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Xóa cả khi bài tập đã có bài nộp của sinh viên.",
+              "default": false,
+              "title": "Force"
+            },
+            "description": "Xóa cả khi bài tập đã có bài nộp của sinh viên."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/problems/{id}/test-cases": {
+      "get": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "List Test Cases",
+        "description": "[GV phụ trách / Admin] Xem toàn bộ test-case, kể cả test ẩn. Sinh viên không gọi được.",
+        "operationId": "list_test_cases_api_problems__id__test_cases_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TestCaseOut"
+                  },
+                  "title": "Response List Test Cases Api Problems  Id  Test Cases Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "Classes & Problems"
@@ -319,9 +744,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Add Test Case Api Problems  Id  Test Cases Post"
+                  "$ref": "#/components/schemas/TestCaseOut"
                 }
               }
             }
@@ -332,6 +755,529 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/test-cases/{id}": {
+      "put": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Update Test Case",
+        "description": "[GV phụ trách / Admin] Sửa dữ liệu vào, kết quả mong đợi hoặc cờ ẩn/hiện của một test-case.",
+        "operationId": "update_test_case_api_test_cases__id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestCaseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestCaseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Classes & Problems"
+        ],
+        "summary": "Delete Test Case",
+        "description": "[GV phụ trách / Admin] Xóa một test-case.",
+        "operationId": "delete_test_case_api_test_cases__id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions": {
+      "get": {
+        "tags": [
+          "Submissions & Sandbox"
+        ],
+        "summary": "List Submissions",
+        "description": "[SV: bài của mình / GV: các lớp phụ trách / Admin: tất cả] Lịch sử nộp bài, mới nhất trước.",
+        "operationId": "list_submissions_api_submissions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "problem_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Problem Id"
+            }
+          },
+          {
+            "name": "class_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PENDING",
+                    "AC",
+                    "WA",
+                    "TLE",
+                    "MLE",
+                    "CE",
+                    "RE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionListOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Submissions & Sandbox"
+        ],
+        "summary": "Create Submission",
+        "description": "[Sinh viên] Nộp code, lưu PENDING, đẩy job Redis (LPUSH), trả 202 Accepted.",
+        "operationId": "create_submission_api_submissions_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionAccepted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{id}/source": {
+      "get": {
+        "tags": [
+          "Submissions & Sandbox"
+        ],
+        "summary": "Get Submission Source",
+        "description": "[SV (chủ) / GV phụ trách / Admin] Mã nguồn đã nộp, dùng cho trang chi tiết và đối chiếu đạo văn.",
+        "operationId": "get_submission_source_api_submissions__id__source_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionSourceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/progress": {
+      "get": {
+        "tags": [
+          "Submissions & Sandbox"
+        ],
+        "summary": "My Progress",
+        "description": "[Sinh viên] Tiến độ từng bài tập: số lần nộp, đã đúng chưa, kết quả lần nộp gần nhất.",
+        "operationId": "my_progress_api_me_progress_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProblemProgressOut"
+                  },
+                  "type": "array",
+                  "title": "Response My Progress Api Me Progress Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "List Users",
+        "description": "[Admin] Danh sách tài khoản kèm vai trò và trạng thái khóa.",
+        "operationId": "list_users_api_admin_users_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Users Api Admin Users Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Create User",
+        "description": "[Admin] Tạo tài khoản mới với một trong ba vai trò.",
+        "operationId": "create_user_api_admin_users_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/admin/users/{id}": {
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update User",
+        "description": "[Admin] Đổi họ tên, vai trò, mật khẩu hoặc khóa / mở khóa tài khoản.",
+        "operationId": "update_user_api_admin_users__id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health Check",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/mock": {
+      "get": {
+        "tags": [
+          "API Contract"
+        ],
+        "summary": "Get Mock Submission Contract",
+        "description": "JSON mẫu đồng bộ Báo cáo (§1.6.4, Bảng 2.13 & Huong_dan_2-v3).",
+        "operationId": "get_mock_submission_contract_api_submissions_mock_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionResultContract"
                 }
               }
             }
@@ -398,53 +1344,6 @@
             }
           }
         }
-      }
-    },
-    "/api/submissions": {
-      "post": {
-        "tags": [
-          "Submissions & Sandbox"
-        ],
-        "summary": "Create Submission",
-        "description": "[Sinh viên] Nộp code, lưu PENDING, đẩy job Redis (LPUSH), trả 202 Accepted.",
-        "operationId": "create_submission_api_submissions_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmissionCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "202": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmissionAccepted"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     },
     "/api/submissions/{id}": {
@@ -773,17 +1672,71 @@
         "title": "AIFeedbackContract",
         "description": "Định dạng JSON bắt buộc của dịch vụ LLM (§1.6.4 & Bảng 2.13)."
       },
-      "ClassCreate": {
+      "AdminUserOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "full_name": {
+            "type": "string",
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "lecturer",
+              "student"
+            ],
+            "title": "Role"
+          },
+          "is_locked": {
+            "type": "boolean",
+            "title": "Is Locked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "role",
+          "is_locked"
+        ],
+        "title": "AdminUserOut"
+      },
+      "ClassCreateIn": {
         "properties": {
           "name": {
             "type": "string",
             "maxLength": 150,
+            "minLength": 1,
             "title": "Name"
           },
           "semester": {
             "type": "string",
             "maxLength": 50,
+            "minLength": 1,
             "title": "Semester"
+          },
+          "lecturer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lecturer Id",
+            "description": "Chỉ quản trị viên dùng để giao lớp cho một giảng viên; giảng viên tự tạo lớp thì bỏ trống."
           }
         },
         "type": "object",
@@ -791,9 +1744,60 @@
           "name",
           "semester"
         ],
-        "title": "ClassCreate"
+        "title": "ClassCreateIn"
       },
-      "ClassOut": {
+      "ClassStatsOut": {
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Class Id"
+          },
+          "submissions": {
+            "type": "integer",
+            "title": "Submissions"
+          },
+          "students_attempted": {
+            "type": "integer",
+            "title": "Students Attempted"
+          },
+          "status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "PENDING",
+                "AC",
+                "WA",
+                "TLE",
+                "MLE",
+                "CE",
+                "RE"
+              ]
+            },
+            "type": "object",
+            "title": "Status Counts"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemStatsOut"
+            },
+            "type": "array",
+            "title": "Problems"
+          }
+        },
+        "type": "object",
+        "required": [
+          "class_id",
+          "submissions",
+          "students_attempted",
+          "status_counts",
+          "problems"
+        ],
+        "title": "ClassStatsOut"
+      },
+      "ClassSummaryOut": {
         "properties": {
           "id": {
             "type": "string",
@@ -812,6 +1816,18 @@
           "semester": {
             "type": "string",
             "title": "Semester"
+          },
+          "lecturer_name": {
+            "type": "string",
+            "title": "Lecturer Name"
+          },
+          "problem_count": {
+            "type": "integer",
+            "title": "Problem Count"
+          },
+          "submission_count": {
+            "type": "integer",
+            "title": "Submission Count"
           }
         },
         "type": "object",
@@ -819,9 +1835,56 @@
           "id",
           "name",
           "lecturer_id",
-          "semester"
+          "semester",
+          "lecturer_name",
+          "problem_count",
+          "submission_count"
         ],
-        "title": "ClassOut"
+        "title": "ClassSummaryOut"
+      },
+      "ClassUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 150,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semester"
+          },
+          "lecturer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lecturer Id"
+          }
+        },
+        "type": "object",
+        "title": "ClassUpdate"
       },
       "HTTPValidationError": {
         "properties": {
@@ -1040,15 +2103,17 @@
         ],
         "title": "PlagiarismScanResponse"
       },
-      "ProblemCreate": {
+      "ProblemCreateIn": {
         "properties": {
           "title": {
             "type": "string",
             "maxLength": 200,
+            "minLength": 1,
             "title": "Title"
           },
           "description": {
             "type": "string",
+            "minLength": 1,
             "title": "Description"
           },
           "time_limit_ms": {
@@ -1076,7 +2141,176 @@
           "title",
           "description"
         ],
-        "title": "ProblemCreate"
+        "title": "ProblemCreateIn"
+      },
+      "ProblemDetailOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "class_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Class Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "time_limit_ms": {
+            "type": "integer",
+            "title": "Time Limit Ms"
+          },
+          "memory_limit_kb": {
+            "type": "integer",
+            "title": "Memory Limit Kb"
+          },
+          "plagiarism_threshold": {
+            "type": "number",
+            "title": "Plagiarism Threshold"
+          },
+          "public_test_count": {
+            "type": "integer",
+            "title": "Public Test Count"
+          },
+          "hidden_test_count": {
+            "type": "integer",
+            "title": "Hidden Test Count"
+          },
+          "sample_tests": {
+            "items": {
+              "$ref": "#/components/schemas/PublicTestCaseOut"
+            },
+            "type": "array",
+            "title": "Sample Tests"
+          },
+          "class_name": {
+            "type": "string",
+            "title": "Class Name"
+          },
+          "semester": {
+            "type": "string",
+            "title": "Semester"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "class_id",
+          "title",
+          "description",
+          "time_limit_ms",
+          "memory_limit_kb",
+          "plagiarism_threshold",
+          "public_test_count",
+          "hidden_test_count",
+          "class_name",
+          "semester"
+        ],
+        "title": "ProblemDetailOut"
+      },
+      "ProblemProgressOut": {
+        "properties": {
+          "problem_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Problem Id"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "solved": {
+            "type": "boolean",
+            "title": "Solved"
+          },
+          "last_status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "CE",
+              "RE"
+            ],
+            "title": "Last Status"
+          },
+          "last_submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Submitted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem_id",
+          "attempts",
+          "solved",
+          "last_status",
+          "last_submitted_at"
+        ],
+        "title": "ProblemProgressOut"
+      },
+      "ProblemStatsOut": {
+        "properties": {
+          "problem_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Problem Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "submissions": {
+            "type": "integer",
+            "title": "Submissions"
+          },
+          "status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "PENDING",
+                "AC",
+                "WA",
+                "TLE",
+                "MLE",
+                "CE",
+                "RE"
+              ]
+            },
+            "type": "object",
+            "title": "Status Counts"
+          },
+          "students_attempted": {
+            "type": "integer",
+            "title": "Students Attempted"
+          },
+          "students_solved": {
+            "type": "integer",
+            "title": "Students Solved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem_id",
+          "title",
+          "submissions",
+          "status_counts",
+          "students_attempted",
+          "students_solved"
+        ],
+        "title": "ProblemStatsOut"
       },
       "ProblemSummaryOut": {
         "properties": {
@@ -1139,6 +2373,74 @@
           "hidden_test_count"
         ],
         "title": "ProblemSummaryOut"
+      },
+      "ProblemUpdate": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "time_limit_ms": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Ms"
+          },
+          "memory_limit_kb": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Limit Kb"
+          },
+          "plagiarism_threshold": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plagiarism Threshold"
+          }
+        },
+        "type": "object",
+        "title": "ProblemUpdate"
       },
       "PublicTestCaseOut": {
         "properties": {
@@ -1278,6 +2580,118 @@
         ],
         "title": "SubmissionCreate"
       },
+      "SubmissionListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "problem_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Problem Id"
+          },
+          "problem_title": {
+            "type": "string",
+            "title": "Problem Title"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "user_name": {
+            "type": "string",
+            "title": "User Name"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "c",
+              "cpp",
+              "java",
+              "python"
+            ],
+            "title": "Language"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "CE",
+              "RE"
+            ],
+            "title": "Status"
+          },
+          "runtime_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Ms"
+          },
+          "memory_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kb"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "problem_id",
+          "problem_title",
+          "user_id",
+          "user_name",
+          "language",
+          "status",
+          "runtime_ms",
+          "memory_kb",
+          "created_at"
+        ],
+        "title": "SubmissionListItem"
+      },
+      "SubmissionListOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SubmissionListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "SubmissionListOut"
+      },
       "SubmissionResultContract": {
         "properties": {
           "submission_id": {
@@ -1349,6 +2763,102 @@
         "title": "SubmissionResultContract",
         "description": "Hợp đồng JSON giao tiếp chung cho cả 3 thành viên (đồng bộ Báo cáo Word)."
       },
+      "SubmissionSourceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "problem_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Problem Id"
+          },
+          "problem_title": {
+            "type": "string",
+            "title": "Problem Title"
+          },
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "user_name": {
+            "type": "string",
+            "title": "User Name"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "c",
+              "cpp",
+              "java",
+              "python"
+            ],
+            "title": "Language"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "CE",
+              "RE"
+            ],
+            "title": "Status"
+          },
+          "runtime_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Ms"
+          },
+          "memory_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kb"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "source_code": {
+            "type": "string",
+            "title": "Source Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "problem_id",
+          "problem_title",
+          "user_id",
+          "user_name",
+          "language",
+          "status",
+          "runtime_ms",
+          "memory_kb",
+          "created_at",
+          "source_code"
+        ],
+        "title": "SubmissionSourceOut"
+      },
       "TestCaseCreate": {
         "properties": {
           "input_data": {
@@ -1371,6 +2881,80 @@
           "expected_output"
         ],
         "title": "TestCaseCreate"
+      },
+      "TestCaseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "problem_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Problem Id"
+          },
+          "input_data": {
+            "type": "string",
+            "title": "Input Data"
+          },
+          "expected_output": {
+            "type": "string",
+            "title": "Expected Output"
+          },
+          "is_hidden": {
+            "type": "boolean",
+            "title": "Is Hidden"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "problem_id",
+          "input_data",
+          "expected_output",
+          "is_hidden"
+        ],
+        "title": "TestCaseOut"
+      },
+      "TestCaseUpdate": {
+        "properties": {
+          "input_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Data"
+          },
+          "expected_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Output"
+          },
+          "is_hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Hidden"
+          }
+        },
+        "type": "object",
+        "title": "TestCaseUpdate"
       },
       "TokenResponse": {
         "properties": {
@@ -1403,6 +2987,45 @@
           "user"
         ],
         "title": "TokenResponse"
+      },
+      "UserCreate": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Full Name"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 150,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 72,
+            "minLength": 8,
+            "title": "Password"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "lecturer",
+              "student"
+            ],
+            "title": "Role"
+          }
+        },
+        "type": "object",
+        "required": [
+          "full_name",
+          "email",
+          "password",
+          "role"
+        ],
+        "title": "UserCreate"
       },
       "UserOut": {
         "properties": {
@@ -1437,6 +3060,65 @@
           "role"
         ],
         "title": "UserOut"
+      },
+      "UserUpdate": {
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "lecturer",
+                  "student"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "is_locked": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Locked"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 72,
+                "minLength": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "title": "UserUpdate"
       },
       "ValidationError": {
         "properties": {

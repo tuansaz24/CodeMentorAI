@@ -1,0 +1,5 @@
+# Sinh ra khi cài gói (scripts/copy-monaco.mjs) hoặc khi build
+/public/monaco/
+next-env.d.ts
+*.tsbuildinfo
+/coverage/

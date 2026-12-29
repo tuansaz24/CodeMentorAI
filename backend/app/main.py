@@ -1,46 +1,36 @@
 """FastAPI entry point — đồng bộ 100% hợp đồng 12 API trong Bảng 2.14 của Báo cáo KLTN.
 
-Giai đoạn 1 (nhánh main):
-- Hoạt động thực với PostgreSQL: GET /health, GET /api/problems.
+Trạng thái:
+- Hoạt động thực với PostgreSQL: GET /health và toàn bộ endpoint của nhánh dev/long (app/routers/).
 - Trả JSON mẫu đồng bộ báo cáo: GET /api/submissions/mock (UUID + logic_flaws: list[str]).
 - Khai báo đầy đủ 12 endpoint Bảng 2.14 (không tiền tố /v1/) với HTTPBearer (JWT)
-  và trả 501 Not Implemented kèm tên nhánh Giai đoạn 2 sẽ cài đặt chi tiết.
+  các endpoint chưa cài đặt trả 501 Not Implemented kèm tên nhánh phụ trách.
 """
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import HTTPAuthorizationCredentials
 import redis as redis_lib
-from sqlalchemy import select, text
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.models import Problem
+from app.deps import bearer_scheme
+from app.routers import admin_users, auth, classes, history, problems
 from app.schemas import (
     AIFeedbackContract,
-    ClassCreate,
-    ClassOut,
     HealthResponse,
     LLMQuotaConfig,
-    LoginRequest,
     PlagiarismResult,
     PlagiarismScanResponse,
-    ProblemCreate,
-    ProblemSummaryOut,
-    PublicTestCaseOut,
     SandboxConfig,
     SeedCodeCreate,
     SubmissionAccepted,
     SubmissionCreate,
     SubmissionResultContract,
-    TestCaseCreate,
-    TokenResponse,
-    UserOut,
 )
-
-bearer_scheme = HTTPBearer(auto_error=False)
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -58,6 +48,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Nhánh dev/long: xác thực RBAC, lớp học, bài tập & test-case, lịch sử nộp bài, tài khoản
+for _module in (auth, classes, problems, history, admin_users):
+    app.include_router(_module.router)
 
 
 def _not_implemented(branch: str, feature: str) -> HTTPException:
@@ -89,34 +83,6 @@ def health_check(db: Session = Depends(get_db)) -> HealthResponse:
         redis=redis_status,
         version=settings.APP_VERSION,
     )
-
-
-@app.get("/api/problems", response_model=list[ProblemSummaryOut], tags=["Problems"])
-def list_problems(db: Session = Depends(get_db)) -> list[ProblemSummaryOut]:
-    problems = db.scalars(
-        select(Problem).options(selectinload(Problem.test_cases)).order_by(Problem.title)
-    ).all()
-    results: list[ProblemSummaryOut] = []
-    for p in problems:
-        public_tests = [tc for tc in p.test_cases if not tc.is_hidden]
-        hidden_count = len(p.test_cases) - len(public_tests)
-        results.append(
-            ProblemSummaryOut(
-                id=p.id,
-                class_id=p.class_id,
-                title=p.title,
-                description=p.description,
-                time_limit_ms=p.time_limit_ms,
-                memory_limit_kb=p.memory_limit_kb,
-                plagiarism_threshold=p.plagiarism_threshold,
-                public_test_count=len(public_tests),
-                hidden_test_count=hidden_count,
-                sample_tests=[
-                    PublicTestCaseOut.model_validate(tc) for tc in public_tests
-                ],
-            )
-        )
-    return results
 
 
 @app.get(
@@ -152,61 +118,6 @@ def get_mock_submission_contract() -> SubmissionResultContract:
 
 
 # --- 12 API Contract Endpoints synced with Bảng 2.14 ---
-@app.post("/api/auth/login", response_model=TokenResponse, tags=["Auth (RBAC)"])
-def login(_payload: LoginRequest) -> TokenResponse:
-    """[Công khai] Xác thực email/mật khẩu và cấp phát JWT Token + role."""
-    raise _not_implemented("dev/long", "POST /api/auth/login")
-
-
-@app.get("/api/auth/me", response_model=UserOut, tags=["Auth (RBAC)"])
-def get_current_user(
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> UserOut:
-    """[SV / GV / Admin] Lấy thông tin tài khoản hiện tại từ JWT."""
-    raise _not_implemented("dev/long", "GET /api/auth/me")
-
-
-@app.get("/api/classes", response_model=list[ClassOut], tags=["Classes & Problems"])
-def list_classes(
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> list[ClassOut]:
-    """[GV / Admin] Xem danh sách lớp học theo học kỳ."""
-    raise _not_implemented("dev/long", "GET /api/classes")
-
-
-@app.post("/api/classes", response_model=ClassOut, tags=["Classes & Problems"])
-def create_class(
-    _payload: ClassCreate,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> ClassOut:
-    """[GV / Admin] Tạo mới lớp học theo học kỳ."""
-    raise _not_implemented("dev/long", "POST /api/classes")
-
-
-@app.post(
-    "/api/classes/{id}/problems",
-    response_model=ProblemSummaryOut,
-    tags=["Classes & Problems"],
-)
-def create_problem(
-    id: UUID,
-    _payload: ProblemCreate,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> ProblemSummaryOut:
-    """[GV / Admin] Tạo bài tập kèm time_limit_ms, memory_limit_kb và plagiarism_threshold."""
-    raise _not_implemented("dev/long", f"POST /api/classes/{id}/problems")
-
-
-@app.post("/api/problems/{id}/test-cases", tags=["Classes & Problems"])
-def add_test_case(
-    id: UUID,
-    _payload: TestCaseCreate,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> dict:
-    """[GV / Admin] Thêm bộ test-case công khai hoặc ẩn (is_hidden)."""
-    raise _not_implemented("dev/long", f"POST /api/problems/{id}/test-cases")
-
-
 @app.post("/api/problems/{id}/seed-code", tags=["Classes & Problems"])
 def upload_seed_code(
     id: UUID,
