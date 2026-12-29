@@ -12,6 +12,53 @@ Mã nguồn và tài liệu hướng dẫn đã **đồng bộ hoàn toàn** v�
 
 ---
 
+## Tải về và chạy thử
+
+Cần cài sẵn [Git](https://git-scm.com/downloads), [Docker Desktop](https://www.docker.com/products/docker-desktop/) (phải đang mở), [Python](https://www.python.org/downloads/) 3.10 trở lên và [Node.js](https://nodejs.org/en/download) 22.12 trở lên. Ổ đĩa cần trống khoảng 4 GB, và chưa có chương trình nào dùng các cổng 3000, 5432, 6379, 8000.
+
+**Bước 1. Tải mã, bật cơ sở dữ liệu, dựng image chấm bài.** Nhánh `main` mới chỉ có tuần 1 nên phải lấy `test/gop-tat-ca`. Khi ba nhánh đã gộp vào `main` thì bỏ `-b test/gop-tat-ca` đi.
+```powershell
+git clone -b test/gop-tat-ca https://github.com/tuansaz24/CodeMentorAI.git
+cd CodeMentorAI
+Copy-Item .env.example .env
+docker compose up -d --wait
+docker compose --profile sandbox build
+```
+Dựng image lần đầu mất vài phút. Gặp `parent snapshot … does not exist` thì chạy lại lệnh cuối.
+
+Ba bước sau, mỗi bước một cửa sổ PowerShell riêng, mở ở thư mục `CodeMentorAI` và cứ để chạy.
+
+**Bước 2. Máy chủ API**
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.seed_data
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+```
+
+**Bước 3. Worker chấm bài.** Chưa bật thì bài nộp nằm chờ mãi.
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.worker
+```
+
+**Bước 4. Giao diện**
+```powershell
+cd frontend
+npm.cmd install
+npm.cmd run dev
+```
+
+Mở <http://localhost:3000> rồi đăng nhập bằng một tài khoản ở đoạn "Dữ liệu mẫu" bên dưới.
+
+- **Nhận xét AI** cần khóa Gemini: điền `GEMINI_API_KEY` vào `.env` trước Bước 2, hoặc đăng nhập bằng tài khoản quản trị rồi nhập ở trang Cấu hình hệ thống. Chưa có khóa thì trang báo trợ lý AI đang bận, còn chấm bài và đối chiếu mã nguồn vẫn chạy bình thường.
+- **Tắt:** bấm Ctrl+C ở ba cửa sổ rồi chạy `docker compose down`, dữ liệu vẫn còn. **Lần sau bật lại:** `docker compose up -d --wait`, rồi chạy dòng `cd` và dòng cuối của Bước 2, 3, 4.
+- Các lệnh trên gọi thẳng `python.exe` trong `.venv` và `npm.cmd`, vì Windows mặc định chặn script PowerShell nên `Activate.ps1` và `npm` có thể báo "running scripts is disabled on this system".
+
+---
+
 ## Cấu trúc thư mục Monorepo
 
 ```text
