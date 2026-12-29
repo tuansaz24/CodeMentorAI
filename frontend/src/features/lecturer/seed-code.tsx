@@ -61,7 +61,7 @@ function SeedCodeForm({ problemId, onClose, onSaved }: { problemId: string; onCl
   }
 
   return (
-    <Dialog title="Nạp mã mẫu" onClose={onClose} wide>
+    <Dialog title="Nạp mã mẫu" onClose={onClose} size="lg">
       <form onSubmit={onSubmit} className="space-y-5">
         {error && <ApiErrorNotice error={error} />}
         <div className="flex flex-wrap items-end gap-4">

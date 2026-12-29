@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Đăng nhập" };
 
 export default function LoginPage() {
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[minmax(26rem,2fr)_3fr]">
+    <main className="grid min-h-dvh grid-cols-1 lg:grid-cols-[minmax(26rem,2fr)_3fr]">
       <div className="flex items-center justify-center bg-paper px-6 py-12">
         <LoginForm />
       </div>

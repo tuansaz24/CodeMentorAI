@@ -55,7 +55,7 @@
 
 **Dùng chung cho cả ba nhánh.** `backend/app/deps.py` có sẵn `require_roles(...)`, `get_managed_class`, `get_managed_problem` và `get_readable_submission`. Nhánh nào viết endpoint mới thì gọi các hàm này thay vì tự kiểm tra JWT.
 
-**Mã lỗi.** `401` chưa đăng nhập hoặc token hết hạn, `403` sai quyền, `404` không có dữ liệu, `409` thao tác xung đột với dữ liệu đang có, `422` dữ liệu gửi lên chưa hợp lệ.
+**Mã lỗi.** `401` chưa đăng nhập hoặc token hết hạn, `403` sai quyền, `404` không có dữ liệu, `409` thao tác xung đột với dữ liệu đang có, `422` dữ liệu gửi lên chưa hợp lệ, `429` hết lượt gọi AI trong ngày, `503` dịch vụ AI đang bận hoặc không kết nối được.
 
 **Sau khi thêm hoặc sửa endpoint**, chạy `python scripts/export_openapi.py` trong `backend/` để sinh lại `docs/openapi.json`. Khi Git báo xung đột ở file này lúc gộp nhánh cũng chạy lại lệnh đó.
 
@@ -79,6 +79,32 @@ Hợp đồng hiện chỉ có trạng thái chung của bài nộp, nên giao d
 - `index` đánh số từ 1, theo đúng thứ tự trong `GET /api/problems/{id}/test-cases` (công khai trước, ẩn sau).
 - Test ẩn **không** kèm `input_data`, `expected_output`, `actual_output`.
 - `compile_output` chỉ có khi `status` là `CE`.
+
+### 2.3. Đề xuất bổ sung cho `POST /api/problems/{id}/plagiarism/scan` (chờ `dev/tam`)
+
+Ma trận cần tên và mã nguồn của từng bài để ghi nhãn hàng, cột và tô dòng trùng, nên ngoài `problem_id`, `threshold`, `pairs`, giao diện đọc thêm `entries` và `skipped`:
+
+```json
+{
+  "problem_id": "…",
+  "threshold": 0.5,
+  "entries": [
+    { "submission_id": "a…", "label": "Đỗ Khánh Linh", "language": "python", "tier": "same_class", "source_code": "…" },
+    { "submission_id": "b…", "label": "Khóa trước 1", "language": "python", "tier": "historical", "source_code": "…" }
+  ],
+  "pairs": [
+    { "submission_a": "a…", "submission_b": "b…", "similarity": 0.96, "tier": "historical", "matched_lines": [[1, 1], [2, 2]] }
+  ],
+  "skipped": [
+    { "submission_id": "c…", "label": "Vương Hải Nam", "reason": "Bài lỗi biên dịch nên không phân tích được đầy đủ." }
+  ]
+}
+```
+
+- `pairs` có đủ mọi cặp trong lớp, kể cả cặp giống nhau rất ít. Với khóa trước và mã mẫu thì mỗi sinh viên chỉ kèm bài giống nhất.
+- `submission_a` luôn là bài của sinh viên trong lớp. Mỗi phần tử của `matched_lines` là `[dòng của a, dòng của b]`, đếm từ 1.
+- Bài khóa trước phải ẩn danh: `label` chỉ ghi "Khóa trước 1", và mã nguồn bỏ hết chú thích vì chú thích hay chứa họ tên, mã sinh viên.
+- `skipped` là các bài không so được (lỗi biên dịch, quá ngắn) kèm lý do để hiện cho giảng viên.
 
 ## 3. JSON mẫu chuẩn (`GET /api/submissions/mock`)
 

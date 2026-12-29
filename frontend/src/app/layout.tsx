@@ -4,7 +4,7 @@ import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/600.css";
-import "@fontsource/patrick-hand/400.css";
+import "@fontsource/playwrite-vn/400.css";
 import "./globals.css";
 
 import type { Metadata, Viewport } from "next";

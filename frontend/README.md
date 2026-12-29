@@ -23,6 +23,9 @@ Mặc định giao diện gọi Backend ở `http://localhost:8000` (đổi bằ
 trình duyệt và luôn hiện dòng **Dữ liệu mẫu** ở đầu trang. Chế độ này để dựng giao diện khi Backend chưa sẵn sàng;
 nó **không chấm bài thật** và không gọi AI.
 
+Riêng ma trận đối chiếu mẫu là kết quả thật của bộ phân tích AST trên các bài trong `src/lib/mock/sources.ts`, tính sẵn vào
+`scan.json`. Sửa các bài đó thì chạy lại `python scripts/mock_scan.py` (cần thư mục `analysis_engine` của nhánh `dev/tam`).
+
 ## Kiểm tra trước khi đẩy
 
 ```powershell
@@ -46,4 +49,4 @@ npm run build
 ## Quy ước màu
 
 Giao diện lấy hình ảnh vở học trò. **Mực tím** cho bài làm và hành động chính, **bút đỏ** chỉ dành cho lời chấm và cảnh báo,
-**xanh lá** chỉ dành cho bài đúng. Trạng thái luôn có biểu tượng và chữ, không dựa riêng vào màu.
+**xanh lá** chỉ dành cho bài đúng. Câu gợi mở của AI viết bằng phông Playwrite VN, mô phỏng chữ học sinh Việt Nam. Trạng thái luôn có biểu tượng và chữ, không dựa riêng vào màu.

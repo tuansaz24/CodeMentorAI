@@ -9,7 +9,7 @@ import { useToast } from "@/components/ui/toast";
 import { useAction } from "@/hooks/use-action";
 import { useResource, type Resource } from "@/hooks/use-resource";
 import { api } from "@/lib/api";
-import { formatNumber } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import type { LlmProvider, LlmQuota, SandboxConfig } from "@/lib/types";
 
 export function SystemSettings() {
@@ -123,9 +123,17 @@ function SandboxForm({ config, onSaved }: { config: SandboxConfig; onSaved: (con
   );
 }
 
-const PROVIDERS: Record<LlmProvider, { label: string; hint: string }> = {
-  gemini: { label: "Google Gemini (qua mạng)", hint: "Cần khóa API. Mã nguồn của sinh viên được gửi tới máy chủ Google." },
-  ollama: { label: "Ollama (chạy trên máy chủ của trường)", hint: "Không cần khóa API và mã nguồn không rời khỏi máy chủ." },
+const PROVIDERS: Record<LlmProvider, { label: string; hint: string; model: string }> = {
+  gemini: {
+    label: "Google Gemini (qua mạng)",
+    hint: "Cần khóa API. Mã nguồn của sinh viên được gửi tới máy chủ Google.",
+    model: "gemini-3.5-flash-lite",
+  },
+  ollama: {
+    label: "Ollama (chạy trên máy chủ của trường)",
+    hint: "Không cần khóa API và mã nguồn không rời khỏi máy chủ.",
+    model: "qwen2.5-coder",
+  },
 };
 
 function LlmForm({ config, onSaved }: { config: LlmQuota; onSaved: (config: LlmQuota) => void }) {
@@ -135,6 +143,12 @@ function LlmForm({ config, onSaved }: { config: LlmQuota; onSaved: (config: LlmQ
   const [model, setModel] = useState(config.model);
   const [limit, setLimit] = useState(String(config.daily_limit));
   const [apiKey, setApiKey] = useState("");
+
+  /** Mỗi nơi có tên mô hình riêng, nên đổi nơi chạy thì đổi luôn tên mô hình. */
+  function chooseProvider(next: LlmProvider) {
+    setProvider(next);
+    setModel(next === config.provider ? config.model : PROVIDERS[next].model);
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -159,7 +173,7 @@ function LlmForm({ config, onSaved }: { config: LlmQuota; onSaved: (config: LlmQ
         label="Nơi chạy mô hình"
         value={provider}
         hint={PROVIDERS[provider].hint}
-        onChange={(event) => setProvider(event.target.value as LlmProvider)}
+        onChange={(event) => chooseProvider(event.target.value as LlmProvider)}
       >
         {Object.entries(PROVIDERS).map(([value, { label }]) => (
           <option key={value} value={value}>
@@ -197,9 +211,12 @@ function LlmForm({ config, onSaved }: { config: LlmQuota; onSaved: (config: LlmQ
           onChange={(event) => setApiKey(event.target.value)}
         />
       )}
-      <Button type="submit" variant="primary" busy={busy}>
-        Lưu cấu hình trợ lý AI
-      </Button>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Button type="submit" variant="primary" busy={busy}>
+          Lưu cấu hình trợ lý AI
+        </Button>
+        {config.updated_at && <p className="text-sm text-ink-soft">Cập nhật lần cuối lúc {formatDateTime(config.updated_at)}.</p>}
+      </div>
     </form>
   );
 }
