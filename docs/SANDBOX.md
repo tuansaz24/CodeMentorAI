@@ -104,7 +104,7 @@ Kết quả từng test nằm ở cột `submissions.test_results`, thông báo 
 
 Bước 7 của quy trình ở §1.4.2 kích hoạt hai phần do nhánh `dev/tam` viết:
 
-- **AST chạy ngay sau khi chấm.** Worker ghi kết quả chấm trước để sinh viên thấy luôn, rồi mới tính dấu vân tay và lưu vào `ast_fingerprints`. Bước này có lỗi thì chỉ ghi nhật ký, kết quả chấm không bị ảnh hưởng, còn dấu vân tay sẽ được tính khi giảng viên quét. Nhờ lưu sẵn, `GET /api/submissions/{id}` trả ngay được bài giống nhất cho giảng viên.
+- **AST chạy ngay sau khi chấm.** Worker ghi kết quả chấm trước để sinh viên thấy luôn, rồi mới tính dấu vân tay và lưu vào `ast_fingerprints`. Bước này có lỗi thì chỉ ghi nhật ký, kết quả chấm không bị ảnh hưởng, còn dấu vân tay sẽ được tính khi giảng viên quét. Nhờ lưu sẵn, `GET /api/submissions/{id}` trả ngay được bài giống nhất cho giảng viên, và trang chi tiết bài nộp của giảng viên hiện độ giống nhau đó kèm nút mở trang đối chiếu.
 - **LLM chỉ được gọi khi có người bấm xem nhận xét.** Gọi cho mọi bài nộp sẽ hết hạn mức trong ngày chỉ vì những bài sinh viên nộp thử rồi bỏ. Lời nhắc gửi cho mô hình kèm kết quả chấm: qua bao nhiêu test, sai ở test công khai nào, hoặc trình biên dịch báo gì. Test ẩn không bao giờ được đưa vào, vì nhận xét có thể vô tình nói ra.
 
 ## 7. Thử tấn công
