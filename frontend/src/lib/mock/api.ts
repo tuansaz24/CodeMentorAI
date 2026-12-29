@@ -4,6 +4,7 @@ import { tokenStore } from "@/lib/token";
 import type {
   AdminUser,
   ClassRoom,
+  PlagiarismResult,
   PlagiarismScan,
   Problem,
   StatusCounts,
@@ -159,6 +160,17 @@ function twoSumScan(): Pick<PlagiarismScan, "entries" | "pairs" | "skipped"> {
     ...TWO_SUM_REFERENCES,
   ].map(({ key, label, language, tier, source }) => ({ submission_id: `bai-${key}`, label, language, tier, source_code: source }));
   return { ...(scan as unknown as Pick<PlagiarismScan, "pairs" | "skipped">), entries: entries.filter((entry) => !skipped.has(entry.submission_id)) };
+}
+
+/** Bài giống nhất, lấy từ kết quả quét mẫu. Giống máy chủ thật, sinh viên không nhận được phần này. */
+function closestMatch(id: string): PlagiarismResult | null {
+  if (currentUser().role === "student") return null;
+  const [pair] = twoSumScan()
+    .pairs.filter((item) => item.submission_a === id || item.submission_b === id)
+    .sort((x, y) => y.similarity - x.similarity);
+  if (!pair) return null;
+  const other = pair.submission_a === id ? pair.submission_b : pair.submission_a;
+  return { max_similarity: pair.similarity, matched_submission_id: other, tier: pair.tier };
 }
 
 export const mockApi: CodeMentorApi = {
@@ -341,7 +353,7 @@ export const mockApi: CodeMentorApi = {
       status: submission.status,
       runtime_ms: submission.runtime_ms,
       memory_kb: submission.memory_kb,
-      plagiarism: null,
+      plagiarism: submission.status === "PENDING" ? null : closestMatch(id),
       ai_feedback: null,
       test_results: testResults(submission),
       compile_output:

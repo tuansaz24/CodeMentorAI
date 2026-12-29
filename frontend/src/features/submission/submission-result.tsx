@@ -1,17 +1,17 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, ScanSearch } from "lucide-react";
 import { PenCircle } from "@/components/pen";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { ApiErrorNotice, Notice } from "@/components/ui/notice";
 import { useSubmission } from "@/hooks/use-submission";
-import { formatKb, formatMs, VERDICT_LABEL, VERDICT_MEANING } from "@/lib/format";
-import type { SubmissionResult as Result } from "@/lib/types";
+import { formatKb, formatMs, formatPercent, VERDICT_LABEL, VERDICT_MEANING } from "@/lib/format";
+import type { PlagiarismResult, SubmissionResult as Result, Tier } from "@/lib/types";
 import { AiReview } from "./ai-review";
 import { TestResults } from "./test-results";
 
-/** Kết quả của một bài nộp: tự cập nhật tới khi chấm xong. */
-export function SubmissionResult({ submissionId }: { submissionId: string }) {
+/** Kết quả của một bài nộp: tự cập nhật tới khi chấm xong. `compareHref` là trang đối chiếu, chỉ truyền vào cho giảng viên. */
+export function SubmissionResult({ submissionId, compareHref }: { submissionId: string; compareHref?: string }) {
   const { result, error, gaveUp, checkAgain } = useSubmission(submissionId);
 
   if (error) return <ApiErrorNotice error={error} onRetry={checkAgain} />;
@@ -30,10 +30,10 @@ export function SubmissionResult({ submissionId }: { submissionId: string }) {
       </p>
     );
   }
-  return <Graded result={result} />;
+  return <Graded result={result} compareHref={compareHref} />;
 }
 
-function Graded({ result }: { result: Result }) {
+function Graded({ result, compareHref }: { result: Result; compareHref?: string }) {
   const tests = result.test_results;
   return (
     <div className="space-y-6">
@@ -41,6 +41,7 @@ function Graded({ result }: { result: Result }) {
       {result.compile_output && <CompileOutput text={result.compile_output} />}
       {tests && tests.length > 0 && <TestResults tests={tests} />}
       {!tests && result.status !== "CE" && <p className="text-ink-soft">Bài này chưa có kết quả chi tiết của từng test.</p>}
+      {result.plagiarism && compareHref && <ClosestMatch match={result.plagiarism} compareHref={compareHref} />}
       <AiReview submissionId={result.submission_id} initial={result.ai_feedback} />
     </div>
   );
@@ -63,6 +64,29 @@ function Verdict({ result }: { result: Result }) {
           </p>
         )}
       </div>
+    </section>
+  );
+}
+
+const ORIGIN: Record<Tier, string> = {
+  same_class: "một bài cùng lớp",
+  historical: "một bài của lớp khác hoặc khóa trước",
+  seed: "mã mẫu",
+};
+
+function ClosestMatch({ match, compareHref }: { match: PlagiarismResult; compareHref: string }) {
+  return (
+    <section
+      aria-label="Bài giống nhất"
+      className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 rounded-sheet border border-rule bg-paper px-6 py-4"
+    >
+      <p className="min-w-0 flex-1 basis-72">
+        Bài giống nhất là {match.tier ? ORIGIN[match.tier] : "một bài khác"}, cấu trúc giống{" "}
+        <strong>{formatPercent(match.max_similarity)}</strong>. Sinh viên không thấy phần này.
+      </p>
+      <ButtonLink href={compareHref} icon={<ScanSearch aria-hidden className="size-4" />}>
+        Đối chiếu mã nguồn
+      </ButtonLink>
     </section>
   );
 }

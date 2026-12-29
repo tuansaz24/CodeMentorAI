@@ -49,7 +49,10 @@ export function SubmissionDetail({ submissionId, basePath }: { submissionId: str
         }
       />
       <div className="space-y-8">
-        <SubmissionResult submissionId={data.id} />
+        <SubmissionResult
+          submissionId={data.id}
+          compareHref={user.role === "student" ? undefined : `/lecturer/plagiarism?problem=${data.problem_id}`}
+        />
         <section>
           <h2 className="mb-3 text-lg font-semibold">Mã nguồn đã nộp</h2>
           <div className="overflow-hidden rounded-sheet border border-rule bg-paper">
