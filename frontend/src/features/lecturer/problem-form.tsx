@@ -21,6 +21,9 @@ interface ProblemFormProps {
 const toMb = (kb: number) => String(Math.round((kb / 1024) * 100) / 100);
 const toPercent = (ratio: number) => String(Math.round(ratio * 1000) / 10);
 
+/** Mức chọn được sau khi đo trên bộ bài mẫu (docs/EVALUATION.md). */
+const SUGGESTED_THRESHOLD = 0.5;
+
 export function ProblemForm({ classId, problem, onClose, onSaved }: ProblemFormProps) {
   const { busy, error, run } = useAction();
   const [form, setForm] = useState({
@@ -28,7 +31,7 @@ export function ProblemForm({ classId, problem, onClose, onSaved }: ProblemFormP
     description: problem?.description ?? "",
     time: String(problem?.time_limit_ms ?? 1000),
     memory: toMb(problem?.memory_limit_kb ?? 65536),
-    threshold: toPercent(problem?.plagiarism_threshold ?? 0.8),
+    threshold: toPercent(problem?.plagiarism_threshold ?? SUGGESTED_THRESHOLD),
   });
   const set = (field: keyof typeof form) => (event: { target: { value: string } }) =>
     setForm((current) => ({ ...current, [field]: event.target.value }));
@@ -47,7 +50,7 @@ export function ProblemForm({ classId, problem, onClose, onSaved }: ProblemFormP
   }
 
   return (
-    <Dialog title={problem ? "Sửa bài tập" : "Thêm bài tập"} onClose={onClose} wide>
+    <Dialog title={problem ? "Sửa bài tập" : "Thêm bài tập"} onClose={onClose} size="lg">
       <form onSubmit={onSubmit} className="space-y-5">
         {error && <ApiErrorNotice error={error} />}
         <TextField label="Tên bài tập" required maxLength={200} value={form.title} error={error?.fields.title} onChange={set("title")} />
@@ -85,6 +88,7 @@ export function ProblemForm({ classId, problem, onClose, onSaved }: ProblemFormP
           />
           <TextField
             label="Ngưỡng cảnh báo giống nhau"
+            hint="Nên đặt 50%. Bài chỉ có một cách giải thì đặt cao hơn."
             type="number"
             required
             min={0}

@@ -1,7 +1,7 @@
 """FastAPI entry point — đồng bộ 100% hợp đồng 12 API trong Bảng 2.14 của Báo cáo KLTN.
 
 Trạng thái:
-- Hoạt động thực với PostgreSQL: GET /health và toàn bộ endpoint của nhánh dev/long (app/routers/).
+- Hoạt động thực với PostgreSQL: GET /health, toàn bộ endpoint của nhánh dev/long và dev/tam (app/routers/).
 - Trả JSON mẫu đồng bộ báo cáo: GET /api/submissions/mock (UUID + logic_flaws: list[str]).
 - Khai báo đầy đủ 12 endpoint Bảng 2.14 (không tiền tố /v1/) với HTTPBearer (JWT)
   các endpoint chưa cài đặt trả 501 Not Implemented kèm tên nhánh phụ trách.
@@ -18,15 +18,12 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.deps import bearer_scheme
-from app.routers import admin_users, auth, classes, history, problems
+from app.routers import admin_users, ai_feedback, auth, classes, history, llm_quota, plagiarism, problems
 from app.schemas import (
     AIFeedbackContract,
     HealthResponse,
-    LLMQuotaConfig,
     PlagiarismResult,
-    PlagiarismScanResponse,
     SandboxConfig,
-    SeedCodeCreate,
     SubmissionAccepted,
     SubmissionCreate,
     SubmissionResultContract,
@@ -50,7 +47,8 @@ app.add_middleware(
 )
 
 # Nhánh dev/long: xác thực RBAC, lớp học, bài tập & test-case, lịch sử nộp bài, tài khoản
-for _module in (auth, classes, problems, history, admin_users):
+# Nhánh dev/tam: đối chiếu mã nguồn AST 3 tầng, trợ giảng AI, cấu hình LLM
+for _module in (auth, classes, problems, history, admin_users, plagiarism, ai_feedback, llm_quota):
     app.include_router(_module.router)
 
 
@@ -118,16 +116,6 @@ def get_mock_submission_contract() -> SubmissionResultContract:
 
 
 # --- 12 API Contract Endpoints synced with Bảng 2.14 ---
-@app.post("/api/problems/{id}/seed-code", tags=["Classes & Problems"])
-def upload_seed_code(
-    id: UUID,
-    _payload: SeedCodeCreate,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> dict:
-    """[GV / Admin] Nạp mã nguồn tham chiếu và lưu AST fingerprint tầng seed."""
-    raise _not_implemented("dev/tam", f"POST /api/problems/{id}/seed-code")
-
-
 @app.post(
     "/api/submissions",
     response_model=SubmissionAccepted,
@@ -155,32 +143,6 @@ def get_submission(
     raise _not_implemented("dev/tuan", f"GET /api/submissions/{id}")
 
 
-@app.post(
-    "/api/problems/{id}/plagiarism/scan",
-    response_model=PlagiarismScanResponse,
-    tags=["AST Plagiarism"],
-)
-def scan_plagiarism(
-    id: UUID,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> PlagiarismScanResponse:
-    """[Giảng viên] Quét AST 3 tầng và trả ma trận điểm Jaccard (Heatmap)."""
-    raise _not_implemented("dev/tam", f"POST /api/problems/{id}/plagiarism/scan")
-
-
-@app.get(
-    "/api/submissions/{id}/ai-feedback",
-    response_model=AIFeedbackContract,
-    tags=["LLM Socratic Mentor"],
-)
-def get_ai_feedback(
-    id: UUID,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> AIFeedbackContract:
-    """[SV (chủ) / GV] Lấy nhận xét Big-O, lỗ hổng tư duy (list) và gợi ý Socratic (JSON)."""
-    raise _not_implemented("dev/tam", f"GET /api/submissions/{id}/ai-feedback")
-
-
 @app.get("/api/admin/sandbox-config", response_model=SandboxConfig, tags=["Admin"])
 def get_sandbox_config(
     _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
@@ -196,20 +158,3 @@ def update_sandbox_config(
 ) -> SandboxConfig:
     """[Admin] Cập nhật giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox."""
     raise _not_implemented("dev/tuan", "PUT /api/admin/sandbox-config")
-
-
-@app.get("/api/admin/llm-quota", response_model=LLMQuotaConfig, tags=["Admin"])
-def get_llm_quota(
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> LLMQuotaConfig:
-    """[Admin] Đọc cấu hình provider LLM, API key và hạn mức quota."""
-    raise _not_implemented("dev/tam", "GET /api/admin/llm-quota")
-
-
-@app.put("/api/admin/llm-quota", response_model=LLMQuotaConfig, tags=["Admin"])
-def update_llm_quota(
-    _payload: LLMQuotaConfig,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> LLMQuotaConfig:
-    """[Admin] Cập nhật cấu hình API key và hạn mức quota gọi mô hình LLM."""
-    raise _not_implemented("dev/tam", "PUT /api/admin/llm-quota")

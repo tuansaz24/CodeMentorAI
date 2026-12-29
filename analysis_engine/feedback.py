@@ -1,11 +1,13 @@
 """Ràng buộc đầu ra của trợ giảng LLM: khuôn JSON, kiểm tra hợp lệ và chặn lời giải (mục 1.6.4 và 1.6.6)."""
 
 import re
+from collections.abc import Callable
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field
 
 MAX_FLAWS = 4
+GENERAL_HINT = "Bạn thử chạy tay chương trình với một bộ dữ liệu thật nhỏ: bước nào cho ra giá trị khác điều bạn nghĩ?"
 
 # Gửi kèm mỗi lần gọi LLM để model chỉ được trả đúng khuôn này.
 RESPONSE_SCHEMA = {
@@ -43,15 +45,34 @@ CODE_MARKS = [
 FENCED_BLOCK = re.compile(r"```.*?(```|$)", re.DOTALL)
 
 
+def _code_marks(text: str) -> int:
+    return sum(bool(mark.search(text)) for mark in CODE_MARKS)
+
+
 def contains_solution(text: str) -> bool:
     """Đoạn văn có viết sẵn mã nguồn cho sinh viên chép hay không."""
-    return "```" in text or sum(bool(mark.search(text)) for mark in CODE_MARKS) >= 2
+    return "```" in text or _code_marks(text) >= 2
 
 
 def remove_solution(text: str) -> str:
     """Bỏ khối mã và những câu có viết sẵn mã, giữ lại phần giải thích."""
-    sentences = re.split(r"(?<=[.?!:])\s+|\n+", FENCED_BLOCK.sub(" ", text))
-    return " ".join(sentence.strip() for sentence in sentences if sentence.strip() and not contains_solution(sentence))
+    text = FENCED_BLOCK.sub("\n```\n", text)  # mỗi khối mã thành một câu riêng để lọc như các câu khác
+    sentences = [part.strip() for part in re.split(r"(?<=[.?!:])\s+|\n+", text) if part.strip()]
+    kept = _drop(sentences, contains_solution)
+    if contains_solution(" ".join(kept)):
+        # Đoạn mã bị ngắt thành nhiều câu ở dấu hai chấm hoặc chỗ xuống dòng, mỗi câu chỉ còn một dấu hiệu.
+        kept = _drop(sentences, lambda sentence: contains_solution(sentence) or _code_marks(sentence) > 0)
+    return " ".join(kept)
+
+
+def _drop(sentences: list[str], is_code: Callable[[str], bool]) -> list[str]:
+    kept: list[str] = []
+    for sentence in sentences:
+        if not is_code(sentence):
+            kept.append(sentence)
+        elif kept and kept[-1].endswith(":"):
+            kept.pop()  # câu dẫn vào đoạn mã, như "Bạn sửa thành:", không còn nghĩa khi bỏ mã
+    return kept
 
 
 def _big_o(text: str) -> str:
@@ -90,3 +111,13 @@ class Feedback(BaseModel):
 
     def contains_solution(self) -> bool:
         return any(contains_solution(text) for text in (*self.logic_flaws, self.optimization_hint))
+
+    def without_solution(self) -> "Feedback":
+        """Bỏ những câu viết sẵn mã. Gợi ý không còn câu hỏi nào thì thay bằng một câu hỏi chung."""
+        hint = remove_solution(self.optimization_hint)
+        return self.model_copy(
+            update={
+                "logic_flaws": [kept for flaw in self.logic_flaws if (kept := remove_solution(flaw))],
+                "optimization_hint": hint if "?" in hint else GENERAL_HINT,
+            }
+        )

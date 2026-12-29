@@ -11,7 +11,7 @@
   --font-sans: "Be Vietnam Pro", "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
   /* Chữ viết tay, chỉ dùng cho lời phê bút đỏ. */
-  --font-pen: "Patrick Hand", "Be Vietnam Pro", sans-serif;
+  --font-pen: "Playwrite VN", "Be Vietnam Pro", sans-serif;
 
   --color-paper: #ffffff;
   --color-desk: #f3f3f9;
@@ -23,8 +23,10 @@
   --color-violet-50: #f4f1fd;
   --color-violet-100: #e6dffa;
   --color-violet-200: #cfc2f4;
+  --color-violet-400: #a089e4;
   --color-violet-600: #5836b0;
   --color-violet-700: #45288f;
+  --color-violet-900: #2a1660;
 
   --color-pen: #c4161c;
   --color-pen-soft: #fdecec;

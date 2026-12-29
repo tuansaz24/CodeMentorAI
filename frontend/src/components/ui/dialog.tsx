@@ -1,22 +1,25 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Button, IconButton } from "./button";
 
 interface DialogProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
-  wide?: boolean;
+  size?: keyof typeof SIZES;
 }
 
+const SIZES = { md: "max-w-xl", lg: "max-w-3xl", full: "max-w-[92rem]" };
+
 /** Hộp thoại dùng thẻ <dialog> của trình duyệt: có sẵn bẫy focus, phím Esc và lớp nền. Dựng lên là mở. */
-export function Dialog({ title, onClose, children, wide = false }: DialogProps) {
+export function Dialog({ title, onClose, children, size = "md" }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
+  // Layout effect để close() chạy khi thẻ còn trên trang: nhờ vậy trình duyệt trả focus về nút đã mở hộp thoại.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
@@ -30,7 +33,7 @@ export function Dialog({ title, onClose, children, wide = false }: DialogProps) 
         event.preventDefault();
         onClose();
       }}
-      className={`w-[calc(100vw-2rem)] rounded-control border border-rule-strong bg-paper p-0 text-ink backdrop:bg-ink/45 ${wide ? "max-w-3xl" : "max-w-xl"}`}
+      className={`w-[calc(100vw-2rem)] rounded-control border border-rule-strong bg-paper p-0 text-ink backdrop:bg-ink/45 ${SIZES[size]}`}
     >
       <div className="flex items-start justify-between gap-4 border-b border-rule py-4 pr-3 pl-6">
         <h2 id={titleId} className="pt-1 text-lg font-semibold">

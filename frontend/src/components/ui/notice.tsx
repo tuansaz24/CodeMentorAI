@@ -37,7 +37,7 @@ export function ApiErrorNotice({ error, onRetry }: { error: ApiError; onRetry?: 
   }
   return (
     <Notice
-      tone="error"
+      tone={error.kind === "busy" ? "wait" : "error"}
       action={
         onRetry && error.kind !== "forbidden" ? (
           <Button size="sm" onClick={onRetry}>

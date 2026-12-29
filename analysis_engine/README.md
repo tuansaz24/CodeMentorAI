@@ -14,3 +14,5 @@ Thư mục khung trên nhánh `main` — đã đồng bộ theo `Bao_cao_KLTN_Co
    - Google Gemini API (ưu tiên, `LLM_PROVIDER=gemini`) hoặc Qwen2.5-Coder qua Ollama (dự phòng / chạy cục bộ, `LLM_PROVIDER=ollama`).
    - Context-aware Prompting từ 4 nguồn: đề bài/ràng buộc + mã nguồn + log test-case thật + tóm tắt cấu trúc AST.
    - Cache kết quả trên Redis theo AST hash (`opt Cache Hit / Cache Miss`), validate JSON Schema (`logic_flaws: list[str]`), lọc chặn code lời giải hoàn chỉnh, lưu bảng `ai_feedback` (`1–0..1`).
+
+Gói này không biết tới CSDL hay Redis. Phần nối với hệ thống nằm ở `backend/app/services/`: `corpus.py` (kho 3 tầng), `llm_mentor.py` (`LLMMentorService`), `llm_store.py` (cấu hình, hạn mức, bộ nhớ đệm).

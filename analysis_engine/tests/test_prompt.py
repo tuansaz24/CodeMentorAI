@@ -1,4 +1,4 @@
-from analysis_engine.prompt import MAX_SOURCE_CHARS, SYSTEM_PROMPT, ReviewContext, build_prompt
+from analysis_engine.prompt import MAX_SOURCE_CHARS, SYSTEM_PROMPT, ReviewContext, build_prompt, cache_key
 from analysis_engine.structure import summarize
 from analysis_engine.tests.samples import PRIME
 
@@ -51,3 +51,17 @@ def test_khong_gui_chu_thich_vi_co_the_chua_ten_sinh_vien():
 
 def test_bai_qua_dai_bi_cat_bot():
     assert len(build_prompt(context(source_code="x = 1\n" * MAX_SOURCE_CHARS))) < MAX_SOURCE_CHARS + 2000
+
+
+def test_bai_cung_cau_truc_dung_chung_nhan_xet():
+    original = "n = int(input())\ntong = 0\nfor i in range(n):\n    tong += i\nprint(tong)\n"
+    renamed = "# bài của tôi\nN = int(input())\ns = 0\nfor k in range(N):\n    s += k\nprint(s)\n"
+    key = cache_key(context(source_code=original))
+    assert key == cache_key(context(source_code=renamed, runtime_ms=31, memory_kb=8000))
+    changes = [
+        {"source_code": original.replace("range(n)", "range(n + 1)")},
+        {"source_code": original, "status": "WA"},
+        {"source_code": original, "description": "Đề đã sửa."},
+        {"source_code": original, "samples": ()},
+    ]
+    assert len({key, *(cache_key(context(**change)) for change in changes)}) == len(changes) + 1

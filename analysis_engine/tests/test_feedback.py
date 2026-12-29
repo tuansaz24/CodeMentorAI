@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from analysis_engine.feedback import RESPONSE_SCHEMA, Feedback, contains_solution, remove_solution
+from analysis_engine.feedback import GENERAL_HINT, RESPONSE_SCHEMA, Feedback, contains_solution, remove_solution
 
 VALID = {
     "time_complexity": "O(n^2)",
@@ -78,3 +78,14 @@ def test_khong_chan_nham_loi_giai_thich(text):
 def test_loc_bo_ma_nhung_giu_loi_giai_thich():
     text = "Bạn đang duyệt lại từ đầu. ```\nseen = {}\n``` Có cách nào nhớ các số đã gặp không?"
     assert remove_solution(text) == "Bạn đang duyệt lại từ đầu. Có cách nào nhớ các số đã gặp không?"
+    assert remove_solution("Vòng lặp thiếu phần tử cuối. Bạn sửa thành:\n```\nx = 1\n```") == "Vòng lặp thiếu phần tử cuối."
+    assert remove_solution("Bạn quên cộng dồn. Viết như sau:\nfor i in range(n):\n    s += a[i]") == "Bạn quên cộng dồn."
+
+
+def test_nhan_xet_bo_loi_giai_nhung_giu_phan_giai_thich():
+    code = "Sửa thành for i in range(n): s += a[i] là xong."
+    feedback = Feedback.model_validate({**VALID, "logic_flaws": [f"Tổng bị thiếu phần tử cuối. {code}", code]})
+    assert feedback.without_solution().logic_flaws == ["Tổng bị thiếu phần tử cuối."]
+    assert feedback.without_solution().optimization_hint == VALID["optimization_hint"]
+    only_code = Feedback.model_validate({**VALID, "optimization_hint": "Sao không viết for x in a: s += x nhỉ?"})
+    assert only_code.without_solution().optimization_hint == GENERAL_HINT

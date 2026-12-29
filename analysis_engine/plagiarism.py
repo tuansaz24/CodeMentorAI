@@ -70,12 +70,22 @@ class ASTPlagiarismService:
     def fingerprint(self, code: str, lang: str) -> Fingerprint:
         return self._build(self.normalize_ast(code, lang))
 
+    def load_fingerprint(self, problem_id: Any, entry: Entry) -> Fingerprint:
+        """Dấu vân tay đã lưu từ lần quét trước, hoặc tính mới rồi lưu lại."""
+        version = f"{NORMALIZER_VERSION}/{self.k_gram}/{self.window_w}"
+        stored = entry.stored_fingerprint
+        if stored and stored.get("version") == version:
+            return Fingerprint.from_json(stored)
+        fingerprint = self.fingerprint(entry.source_code, entry.language)
+        self.corpus.save_fingerprint(problem_id, entry, {"version": version, **fingerprint.to_json()})
+        return fingerprint
+
     def scan_3_tiers(self, problem_id: Any) -> Scan:
         """So mọi cặp trong lớp; với khóa trước và mã mẫu thì lấy bài giống nhất của từng sinh viên."""
         scan = Scan()
         fingerprints: dict[Any, Fingerprint] = {}
         for entry in self.corpus.entries(problem_id):
-            fingerprint = self._load(problem_id, entry)
+            fingerprint = self.load_fingerprint(problem_id, entry)
             if reason := self._reason_to_skip(entry, fingerprint):
                 scan.skipped.append((entry, reason))
             else:
@@ -102,16 +112,6 @@ class ASTPlagiarismService:
 
     def _build(self, tokens: Sequence[Token]) -> Fingerprint:
         return Fingerprint.build([t.kind for t in tokens], [t.line for t in tokens], self.k_gram, self.window_w)
-
-    def _load(self, problem_id: Any, entry: Entry) -> Fingerprint:
-        """Dấu vân tay đã lưu từ lần quét trước, hoặc tính mới rồi lưu lại."""
-        version = f"{NORMALIZER_VERSION}/{self.k_gram}/{self.window_w}"
-        stored = entry.stored_fingerprint
-        if stored and stored.get("version") == version:
-            return Fingerprint.from_json(stored)
-        fingerprint = self.fingerprint(entry.source_code, entry.language)
-        self.corpus.save_fingerprint(problem_id, entry, {"version": version, **fingerprint.to_json()})
-        return fingerprint
 
     def _reason_to_skip(self, entry: Entry, fingerprint: Fingerprint) -> str | None:
         if not entry.compiles:

@@ -98,7 +98,7 @@ describe("Làm bài và nộp bài", () => {
 
   it("mở lại bài đã nộp để sửa tiếp", async () => {
     renderAs("student", <ProblemWorkspace problemId="two-sum" resumeFrom="bai-long" />);
-    await waitFor(async () => expect((await editor()).value).toContain("def tim_cap(a, k):"));
+    await waitFor(async () => expect((await editor()).value).toContain("vi_tri_cuoi = {x: i"));
   });
 
   it("đề bài chỉ hiện test công khai và cho biết còn bao nhiêu test ẩn", async () => {

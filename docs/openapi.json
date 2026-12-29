@@ -1242,6 +1242,236 @@
         }
       }
     },
+    "/api/problems/{id}/seed-code": {
+      "post": {
+        "tags": [
+          "AST Plagiarism",
+          "Classes & Problems"
+        ],
+        "summary": "Upload Seed Code",
+        "description": "[GV phụ trách / Admin] Nạp mã nguồn tham chiếu và lưu AST fingerprint tầng seed.",
+        "operationId": "upload_seed_code_api_problems__id__seed_code_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeedCodeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeedCodeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/problems/{id}/plagiarism/scan": {
+      "post": {
+        "tags": [
+          "AST Plagiarism"
+        ],
+        "summary": "Scan Plagiarism",
+        "description": "[GV phụ trách / Admin] Quét AST 3 tầng, trả ma trận điểm Jaccard và các dòng giống nhau của từng cặp.",
+        "operationId": "scan_plagiarism_api_problems__id__plagiarism_scan_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlagiarismScanOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/submissions/{id}/ai-feedback": {
+      "get": {
+        "tags": [
+          "LLM Socratic Mentor"
+        ],
+        "summary": "Get Ai Feedback",
+        "description": "[SV (chủ) / GV phụ trách / Admin] Nhận xét Big-O, lỗ hổng tư duy và câu hỏi gợi mở, không kèm lời giải.",
+        "operationId": "get_ai_feedback_api_submissions__id__ai_feedback_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AIFeedbackContract"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/llm-quota": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Get Llm Quota",
+        "description": "[Admin] Đọc cấu hình trợ giảng AI. Khóa API chỉ hiện bốn ký tự cuối.",
+        "operationId": "get_llm_quota_api_admin_llm_quota_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMQuotaOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update Llm Quota",
+        "description": "[Admin] Đổi mô hình, khóa API hoặc hạn mức. Khóa hay tên mô hình không dùng được thì giữ nguyên cấu hình cũ.",
+        "operationId": "update_llm_quota_api_admin_llm_quota_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LLMQuotaIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMQuotaOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -1285,67 +1515,6 @@
         }
       }
     },
-    "/api/problems/{id}/seed-code": {
-      "post": {
-        "tags": [
-          "Classes & Problems"
-        ],
-        "summary": "Upload Seed Code",
-        "description": "[GV / Admin] Nạp mã nguồn tham chiếu và lưu AST fingerprint tầng seed.",
-        "operationId": "upload_seed_code_api_problems__id__seed_code_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SeedCodeCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Upload Seed Code Api Problems  Id  Seed Code Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/submissions/{id}": {
       "get": {
         "tags": [
@@ -1378,104 +1547,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SubmissionResultContract"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/problems/{id}/plagiarism/scan": {
-      "post": {
-        "tags": [
-          "AST Plagiarism"
-        ],
-        "summary": "Scan Plagiarism",
-        "description": "[Giảng viên] Quét AST 3 tầng và trả ma trận điểm Jaccard (Heatmap).",
-        "operationId": "scan_plagiarism_api_problems__id__plagiarism_scan_post",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlagiarismScanResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/submissions/{id}/ai-feedback": {
-      "get": {
-        "tags": [
-          "LLM Socratic Mentor"
-        ],
-        "summary": "Get Ai Feedback",
-        "description": "[SV (chủ) / GV] Lấy nhận xét Big-O, lỗ hổng tư duy (list) và gợi ý Socratic (JSON).",
-        "operationId": "get_ai_feedback_api_submissions__id__ai_feedback_get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AIFeedbackContract"
                 }
               }
             }
@@ -1543,78 +1614,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SandboxConfig"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/admin/llm-quota": {
-      "get": {
-        "tags": [
-          "Admin"
-        ],
-        "summary": "Get Llm Quota",
-        "description": "[Admin] Đọc cấu hình provider LLM, API key và hạn mức quota.",
-        "operationId": "get_llm_quota_api_admin_llm_quota_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LLMQuotaConfig"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "put": {
-        "tags": [
-          "Admin"
-        ],
-        "summary": "Update Llm Quota",
-        "description": "[Admin] Cập nhật cấu hình API key và hạn mức quota gọi mô hình LLM.",
-        "operationId": "update_llm_quota_api_admin_llm_quota_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LLMQuotaConfig"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LLMQuotaConfig"
                 }
               }
             }
@@ -1927,7 +1926,57 @@
         ],
         "title": "HealthResponse"
       },
-      "LLMQuotaConfig": {
+      "LLMQuotaIn": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "gemini",
+              "ollama"
+            ],
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][\\w.:/-]*$",
+            "title": "Model"
+          },
+          "daily_limit": {
+            "type": "integer",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Daily Limit"
+          },
+          "api_key_masked": {
+            "type": "string",
+            "title": "Api Key Masked",
+            "default": ""
+          },
+          "api_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[!-~]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Key",
+            "description": "Khóa mới. Bỏ trống để giữ khóa đang dùng."
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "daily_limit"
+        ],
+        "title": "LLMQuotaIn"
+      },
+      "LLMQuotaOut": {
         "properties": {
           "provider": {
             "type": "string",
@@ -1951,14 +2000,33 @@
             "type": "string",
             "title": "Api Key Masked",
             "default": ""
+          },
+          "used_today": {
+            "type": "integer",
+            "title": "Used Today"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Trống nghĩa là đang dùng cấu hình trong tệp .env."
           }
         },
         "type": "object",
         "required": [
           "model",
-          "daily_limit"
+          "daily_limit",
+          "used_today",
+          "updated_at"
         ],
-        "title": "LLMQuotaConfig"
+        "title": "LLMQuotaOut"
       },
       "LoginRequest": {
         "properties": {
@@ -2075,7 +2143,7 @@
         ],
         "title": "PlagiarismResult"
       },
-      "PlagiarismScanResponse": {
+      "PlagiarismScanOut": {
         "properties": {
           "problem_id": {
             "type": "string",
@@ -2094,14 +2162,30 @@
             },
             "type": "array",
             "title": "Pairs"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ScanEntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedEntryOut"
+            },
+            "type": "array",
+            "title": "Skipped"
           }
         },
         "type": "object",
         "required": [
           "problem_id",
-          "threshold"
+          "threshold",
+          "entries",
+          "skipped"
         ],
-        "title": "PlagiarismScanResponse"
+        "title": "PlagiarismScanOut"
       },
       "ProblemCreateIn": {
         "properties": {
@@ -2498,7 +2582,52 @@
         ],
         "title": "SandboxConfig"
       },
-      "SeedCodeCreate": {
+      "ScanEntryOut": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "c",
+              "cpp",
+              "java",
+              "python"
+            ],
+            "title": "Language"
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "same_class",
+              "historical",
+              "seed"
+            ],
+            "title": "Tier"
+          },
+          "source_code": {
+            "type": "string",
+            "title": "Source Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id",
+          "label",
+          "language",
+          "tier",
+          "source_code"
+        ],
+        "title": "ScanEntryOut"
+      },
+      "SeedCodeIn": {
         "properties": {
           "language": {
             "type": "string",
@@ -2512,6 +2641,9 @@
           },
           "source_code": {
             "type": "string",
+            "maxLength": 65536,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
             "title": "Source Code"
           }
         },
@@ -2520,7 +2652,45 @@
           "language",
           "source_code"
         ],
-        "title": "SeedCodeCreate"
+        "title": "SeedCodeIn"
+      },
+      "SeedCodeOut": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id"
+        ],
+        "title": "SeedCodeOut"
+      },
+      "SkippedEntryOut": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id",
+          "label",
+          "reason"
+        ],
+        "title": "SkippedEntryOut"
       },
       "SubmissionAccepted": {
         "properties": {
