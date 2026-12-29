@@ -7,6 +7,7 @@ import { ApiErrorNotice, Notice } from "@/components/ui/notice";
 import { useSubmission } from "@/hooks/use-submission";
 import { formatKb, formatMs, VERDICT_LABEL, VERDICT_MEANING } from "@/lib/format";
 import type { SubmissionResult as Result } from "@/lib/types";
+import { AiReview } from "./ai-review";
 import { TestResults } from "./test-results";
 
 /** Kết quả của một bài nộp: tự cập nhật tới khi chấm xong. */
@@ -40,6 +41,7 @@ function Graded({ result }: { result: Result }) {
       {result.compile_output && <CompileOutput text={result.compile_output} />}
       {tests && tests.length > 0 && <TestResults tests={tests} />}
       {!tests && result.status !== "CE" && <p className="text-ink-soft">Bài này chưa có kết quả chi tiết của từng test.</p>}
+      <AiReview submissionId={result.submission_id} initial={result.ai_feedback} />
     </div>
   );
 }

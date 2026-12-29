@@ -1,4 +1,4 @@
-export type ApiErrorKind = "network" | "unauthorized" | "forbidden" | "conflict" | "invalid" | "pending" | "server" | "other";
+export type ApiErrorKind = "network" | "unauthorized" | "forbidden" | "conflict" | "invalid" | "busy" | "pending" | "server" | "other";
 
 const KIND_BY_STATUS: Record<number, ApiErrorKind> = {
   0: "network",
@@ -6,10 +6,15 @@ const KIND_BY_STATUS: Record<number, ApiErrorKind> = {
   403: "forbidden",
   409: "conflict",
   422: "invalid",
+  429: "busy",
   501: "pending",
+  503: "busy",
 };
 
-/** Lỗi từ API. `kind = "pending"` là endpoint đã có trong hợp đồng nhưng nhánh phụ trách chưa cài đặt (501). */
+/**
+ * Lỗi từ API. `kind = "pending"` là endpoint đã có trong hợp đồng nhưng nhánh phụ trách chưa cài đặt (501);
+ * `kind = "busy"` là hết lượt hoặc dịch vụ đang quá tải (429, 503), chờ một lúc rồi thử lại là được.
+ */
 export class ApiError extends Error {
   readonly status: number;
   readonly kind: ApiErrorKind;

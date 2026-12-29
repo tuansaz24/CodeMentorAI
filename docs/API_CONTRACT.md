@@ -55,7 +55,7 @@
 
 **Dùng chung cho cả ba nhánh.** `backend/app/deps.py` có sẵn `require_roles(...)`, `get_managed_class`, `get_managed_problem` và `get_readable_submission`. Nhánh nào viết endpoint mới thì gọi các hàm này thay vì tự kiểm tra JWT.
 
-**Mã lỗi.** `401` chưa đăng nhập hoặc token hết hạn, `403` sai quyền, `404` không có dữ liệu, `409` thao tác xung đột với dữ liệu đang có, `422` dữ liệu gửi lên chưa hợp lệ.
+**Mã lỗi.** `401` chưa đăng nhập hoặc token hết hạn, `403` sai quyền, `404` không có dữ liệu, `409` thao tác xung đột với dữ liệu đang có, `422` dữ liệu gửi lên chưa hợp lệ, `429` hết lượt gọi AI trong ngày, `503` dịch vụ AI đang bận hoặc không kết nối được.
 
 **Sau khi thêm hoặc sửa endpoint**, chạy `python scripts/export_openapi.py` trong `backend/` để sinh lại `docs/openapi.json`. Khi Git báo xung đột ở file này lúc gộp nhánh cũng chạy lại lệnh đó.
 
@@ -87,6 +87,55 @@
 - `runtime_ms` là thời gian CPU. Test chưa kịp chạy vì bài đã dùng hết tổng thời gian chấm thì là `TLE` với `runtime_ms` `null`.
 - Dữ liệu vào, đáp án và phần in ra dài quá 4 000 ký tự được cắt bớt.
 - Với bài chạy lỗi, `actual_output` kèm lý do dừng, ví dụ `[Chương trình bị dừng vì SIGSEGV: …]`.
+
+### 2.3. Dữ liệu trả về của `POST /api/problems/{id}/plagiarism/scan`
+
+Ma trận cần tên và mã nguồn của từng bài để ghi nhãn hàng, cột và tô dòng trùng, nên ngoài `problem_id`, `threshold`, `pairs` còn có `entries` và `skipped`:
+
+```json
+{
+  "problem_id": "…",
+  "threshold": 0.5,
+  "entries": [
+    { "submission_id": "a…", "label": "Đỗ Khánh Linh", "language": "python", "tier": "same_class", "source_code": "…" },
+    { "submission_id": "b…", "label": "Khóa trước 1", "language": "python", "tier": "historical", "source_code": "…" }
+  ],
+  "pairs": [
+    { "submission_a": "a…", "submission_b": "b…", "similarity": 0.96, "tier": "historical", "matched_lines": [[1, 1], [2, 2]] }
+  ],
+  "skipped": [
+    { "submission_id": "c…", "label": "Vương Hải Nam", "reason": "Bài lỗi biên dịch nên không phân tích được đầy đủ." }
+  ]
+}
+```
+
+- `pairs` có đủ mọi cặp trong lớp, kể cả cặp giống nhau rất ít. Với khóa trước và mã mẫu thì mỗi sinh viên chỉ kèm bài giống nhất.
+- `submission_a` luôn là bài của sinh viên trong lớp. Mỗi phần tử của `matched_lines` là `[dòng của a, dòng của b]`, đếm từ 1.
+- Tầng `historical` gồm bài của lớp khác và khóa trước, đều ẩn danh: `label` chỉ ghi "Lớp khác 1" hoặc "Khóa trước 1", và mã nguồn bỏ hết chú thích vì chú thích hay chứa họ tên, mã sinh viên. Hai lớp ra cùng một bài tập khi **tên bài tập trùng nhau**.
+- `skipped` là các bài không so được (lỗi biên dịch, quá ngắn) kèm lý do để hiện cho giảng viên.
+
+`POST /api/problems/{id}/seed-code` trả `{"submission_id": "…"}`. Mã mẫu dài tối đa 65 536 ký tự; chọn nhầm ngôn ngữ thì trả `422` kèm tên ngôn ngữ đúng.
+
+### 2.4. Trợ giảng AI
+
+`GET /api/submissions/{id}/ai-feedback` trả đúng khuôn `ai_feedback` ở mục 3. Lần gọi đầu có thể mất vài giây vì phải hỏi mô hình, các lần sau đọc lại từ CSDL.
+
+| Mã | Khi nào |
+| :---: | :--- |
+| `409` | Bài còn `PENDING`. |
+| `429` | Hết hạn mức gọi mô hình trong ngày. |
+| `503` | Cả hai mô hình đều không trả lời, hoặc mất Redis. |
+
+`GET /api/admin/llm-quota` trả cấu hình đang dùng. `updated_at` là `null` khi chưa ai lưu cấu hình, tức là đang dùng giá trị trong `.env`.
+
+```json
+{
+  "provider": "gemini", "model": "gemini-3.5-flash-lite", "daily_limit": 500,
+  "api_key_masked": "****9876", "used_today": 12, "updated_at": "2026-12-29T07:15:00Z"
+}
+```
+
+`PUT /api/admin/llm-quota` nhận `provider`, `model`, `daily_limit` và `api_key` (bỏ trống thì giữ khóa cũ). Khóa hoặc tên mô hình không dùng được thì trả `422` kèm lý do và giữ cấu hình cũ.
 
 ## 3. JSON mẫu chuẩn (`GET /api/submissions/mock`)
 

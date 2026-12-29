@@ -21,11 +21,12 @@ class Settings:
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
     # LLM Service: ưu tiên Google Gemini API, dự phòng Qwen2.5-Coder qua Ollama
-    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "gemini")
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
-    LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-2.5-flash")
+    LLM_MODEL: str = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
     OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "qwen2.5-coder")
+    LLM_DAILY_LIMIT: int = int(os.getenv("LLM_DAILY_LIMIT", "500"))
 
     # Giới hạn ban đầu của container chấm bài, lý do chọn các số này nằm trong docs/SANDBOX.md
     SANDBOX_DEFAULT_CPU: float = float(os.getenv("SANDBOX_DEFAULT_CPU", "1"))

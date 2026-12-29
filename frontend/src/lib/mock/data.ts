@@ -94,7 +94,7 @@ export function initialDb(): MockDb {
           "Dòng 1 gồm số nguyên dương n (2 <= n <= 10^5) và số nguyên target. Dòng 2 gồm n số nguyên a[0..n-1]. In ra hai chỉ số i j (0 <= i < j < n) sao cho a[i] + a[j] == target.",
         time_limit_ms: 1500,
         memory_limit_kb: 131072,
-        plagiarism_threshold: 0.75,
+        plagiarism_threshold: 0.5,
       },
       {
         id: "prime-check",
@@ -135,7 +135,7 @@ export function initialDb(): MockDb {
       source_code: work.source,
     })),
     sandbox: { cpu_limit: 1, memory_limit_mb: 128, timeout_ms: 2000, pids_limit: 64 },
-    llm: { provider: "gemini", model: "gemini-2.5-flash", daily_limit: 500, api_key_masked: "", used_today: 0 },
+    llm: { provider: "gemini", model: "gemini-3.5-flash-lite", daily_limit: 500, api_key_masked: "", used_today: 0 },
   };
 }
 
@@ -178,9 +178,9 @@ export const MOCK_FEEDBACK: Record<Exclude<Verdict, "PENDING">, AiFeedback> = {
     optimization_hint: "Vòng lặp của bạn dừng khi nào nếu không có cặp nào thỏa mãn?",
   },
   CE: {
-    time_complexity: "Chưa xác định",
-    space_complexity: "Chưa xác định",
-    logic_flaws: ["Chương trình còn lỗi cú pháp nên chưa xét được thuật toán."],
+    time_complexity: "O(n^2)",
+    space_complexity: "O(n)",
+    logic_flaws: ["Có dấu ngoặc mở mà chưa đóng, và một vòng lặp còn thiếu dấu bắt đầu khối lệnh."],
     optimization_hint: "Trình biên dịch báo lỗi ở dòng nào? Hãy đếm lại số dấu ngoặc mở và đóng ngay trước dòng đó.",
   },
 };

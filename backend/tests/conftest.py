@@ -8,6 +8,7 @@ thì tạo một CSDL RIÊNG cho kiểm thử (mỗi test xóa sạch dữ liệ
 import os
 import sys
 from collections.abc import Callable, Iterator
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import bcrypt
@@ -109,3 +110,26 @@ def as_user(client: TestClient) -> Callable[[str], dict[str, str]]:
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
     return _login
+
+
+@pytest.fixture()
+def add_submission(db) -> Callable:
+    """Ghi thẳng một bài nộp đã chấm vào CSDL, vì endpoint nộp bài thuộc nhánh dev/tuan."""
+    from app.models import Submission
+
+    def _add(user, problem, source_code: str, status: str = "AC", language: str = "python", minutes: int = 0):
+        submission = Submission(
+            problem_id=problem.id,
+            user_id=user.id,
+            language=language,
+            source_code=source_code,
+            status=status,
+            runtime_ms=10,
+            memory_kb=9000,
+            created_at=datetime(2026, 12, 1, 8, 0, tzinfo=timezone.utc) + timedelta(minutes=minutes),
+        )
+        db.add(submission)
+        db.commit()
+        return submission
+
+    return _add

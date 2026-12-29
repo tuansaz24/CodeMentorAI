@@ -17,7 +17,7 @@
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^6.0.1",
     "@fontsource/jetbrains-mono": "^6.0.1",
-    "@fontsource/patrick-hand": "^6.0.1",
+    "@fontsource/playwrite-vn": "^6.0.0",
     "@monaco-editor/react": "^4.7.0",
     "lucide-react": "^1.96.0",
     "monaco-editor": "^0.58.0",

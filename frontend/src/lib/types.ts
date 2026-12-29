@@ -221,9 +221,10 @@ export interface ScanEntry {
   label: string;
   language: Language;
   tier: Tier;
-  source_code?: string | null;
+  source_code: string;
 }
 
+/** Bài không so được: lỗi biên dịch hoặc quá ngắn. */
 export interface SkippedEntry {
   submission_id: string;
   label: string;
@@ -233,9 +234,9 @@ export interface SkippedEntry {
 export interface PlagiarismScan {
   problem_id: string;
   threshold: number;
+  entries: ScanEntry[];
   pairs: PlagiarismPair[];
-  entries?: ScanEntry[] | null;
-  skipped?: SkippedEntry[] | null;
+  skipped: SkippedEntry[];
 }
 
 // --- Cấu hình hệ thống ---
@@ -254,6 +255,8 @@ export interface LlmQuota {
   api_key_masked: string;
   /** Số lượt đã gọi trong ngày, nếu máy chủ có thống kê. */
   used_today?: number | null;
+  /** Lần cuối quản trị viên lưu cấu hình. Chưa lưu lần nào thì máy chủ dùng giá trị trong tệp .env. */
+  updated_at?: string | null;
 }
 
 export interface LlmQuotaInput {

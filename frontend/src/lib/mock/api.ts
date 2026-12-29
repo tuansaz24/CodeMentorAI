@@ -1,10 +1,23 @@
 import { ApiError } from "@/lib/api/errors";
 import type { CodeMentorApi } from "@/lib/api/contract";
 import { tokenStore } from "@/lib/token";
-import type { AdminUser, ClassRoom, Problem, StatusCounts, SubmissionResult, SubmissionSummary, TestResult, Verdict } from "@/lib/types";
+import type {
+  AdminUser,
+  ClassRoom,
+  PlagiarismScan,
+  Problem,
+  StatusCounts,
+  SubmissionResult,
+  SubmissionSummary,
+  TestResult,
+  Verdict,
+} from "@/lib/types";
 import { initialDb, MOCK_FEEDBACK, type MockDb, type MockProblem, type MockSubmission } from "./data";
+import scan from "./scan.json";
+import { TWO_SUM_REFERENCES, TWO_SUM_WORKS } from "./sources";
 
-const STORAGE_KEY = "codementor.mock";
+/** Đổi số ở cuối mỗi khi sửa dữ liệu mẫu, để thẻ trình duyệt đang mở không giữ dữ liệu cũ. */
+const STORAGE_KEY = "codementor.mock.2";
 const LATENCY_MS = 220;
 const JUDGE_MS = 1800;
 /** Kết quả của các lần nộp liên tiếp cho cùng một bài. Chế độ mẫu không chạy mã nguồn. */
@@ -136,6 +149,16 @@ function guardDelete(submissions: number, what: string, force?: boolean): void {
   if (submissions && !force) {
     throw new ApiError(409, `${what} đã có ${submissions} bài nộp của sinh viên. Xóa sẽ mất toàn bộ các bài này.`);
   }
+}
+
+/** Kết quả quét bài Two Sum, tính sẵn bằng bộ phân tích AST thật (scripts/mock_scan.py). */
+function twoSumScan(): Pick<PlagiarismScan, "entries" | "pairs" | "skipped"> {
+  const skipped = new Set(scan.skipped.map((item) => item.submission_id));
+  const entries = [
+    ...TWO_SUM_WORKS.map((work) => ({ ...work, label: work.student, tier: "same_class" as const })),
+    ...TWO_SUM_REFERENCES,
+  ].map(({ key, label, language, tier, source }) => ({ submission_id: `bai-${key}`, label, language, tier, source_code: source }));
+  return { ...(scan as unknown as Pick<PlagiarismScan, "pairs" | "skipped">), entries: entries.filter((entry) => !skipped.has(entry.submission_id)) };
 }
 
 export const mockApi: CodeMentorApi = {
@@ -367,9 +390,10 @@ export const mockApi: CodeMentorApi = {
       };
     });
   },
-  async scanPlagiarism() {
-    await wait();
-    throw new ApiError(501, "Dữ liệu mẫu cho phần đối chiếu mã nguồn được thêm ở tuần 4.");
+  async scanPlagiarism(problemId) {
+    await wait(900);
+    const { plagiarism_threshold: threshold } = find(store().problems, problemId, "bài tập");
+    return { problem_id: problemId, threshold, ...(problemId === "two-sum" ? twoSumScan() : { entries: [], pairs: [], skipped: [] }) };
   },
 
   async listUsers() {
@@ -412,7 +436,12 @@ export const mockApi: CodeMentorApi = {
   async updateLlmQuota({ api_key, ...rest }) {
     await wait();
     const data = store();
-    data.llm = { ...data.llm, ...rest, ...(api_key ? { api_key_masked: `****${api_key.slice(-4)}` } : {}) };
+    data.llm = {
+      ...data.llm,
+      ...rest,
+      ...(api_key ? { api_key_masked: `****${api_key.slice(-4)}` } : {}),
+      updated_at: new Date().toISOString(),
+    };
     save();
     return { ...data.llm };
   },

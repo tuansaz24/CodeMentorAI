@@ -49,12 +49,12 @@ describe("Cấu hình hệ thống", () => {
     expect(screen.getByText(/Đang dùng khóa \*\*\*\*1234/)).toBeTruthy();
   });
 
-  it("không gửi khóa khi ô để trống, và ẩn ô khóa khi dùng Ollama", async () => {
+  it("chuyển sang Ollama thì đổi tên mô hình, ẩn ô khóa và không gửi khóa", async () => {
     const save = vi.spyOn(api, "updateLlmQuota");
     const user = renderAs("admin", <SystemSettings />);
     await user.selectOptions(await screen.findByLabelText("Nơi chạy mô hình"), "ollama");
     expect(screen.queryByLabelText("Khóa API")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Lưu cấu hình trợ lý AI" }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith({ provider: "ollama", model: "gemini-2.5-flash", daily_limit: 500 }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith({ provider: "ollama", model: "qwen2.5-coder", daily_limit: 500 }));
   });
 });

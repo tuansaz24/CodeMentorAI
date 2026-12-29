@@ -17,7 +17,9 @@ export const formatMs = (ms: number | null | undefined): string =>
 export const formatKb = (kb: number | null | undefined): string =>
   kb == null ? "Chưa đo" : kb < 1024 ? `${number.format(kb)} KB` : `${number.format(kb / 1024)} MB`;
 
-export const formatPercent = (ratio: number): string => `${Math.round(ratio * 100)}%`;
+/** Phần trăm, làm tròn xuống để 49,6% không hiện thành 50% trong khi chưa chạm ngưỡng 50%. */
+export const wholePercent = (ratio: number): number => Math.floor(ratio * 100 + 1e-6);
+export const formatPercent = (ratio: number): string => `${wholePercent(ratio)}%`;
 
 /** Backend trả giờ UTC; chuỗi thiếu múi giờ (SQLite khi kiểm thử) cũng được hiểu là UTC. */
 export function formatDateTime(iso: string): string {
