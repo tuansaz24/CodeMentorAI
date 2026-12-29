@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from pathlib import Path
@@ -8,6 +9,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 import pytest
 from sqlalchemy import create_engine, inspect, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -37,6 +39,8 @@ EXPECTED_TABLES = {
         "runtime_ms",
         "memory_kb",
         "created_at",
+        "test_results",
+        "compile_output",
     },
     "ast_fingerprints": {
         "id",
@@ -211,7 +215,9 @@ def test_fastapi_live_endpoints_and_table_2_14_contract(migrated_db_url: str) ->
 
         r_health = client.get("/health")
         assert r_health.status_code == 200
-        assert r_health.json()["database"] == "connected"
+        h_json = r_health.json()
+        assert h_json["database"] == "connected"
+        assert h_json["redis"] in {"connected", "unavailable"}
 
         r_probs = client.get("/api/problems")
         assert r_probs.status_code == 200
@@ -223,6 +229,9 @@ def test_fastapi_live_endpoints_and_table_2_14_contract(migrated_db_url: str) ->
             assert item["public_test_count"] == 2
             assert item["hidden_test_count"] == 2
             assert len(item["sample_tests"]) == 2
+            # Đảm bảo không rò rỉ test ẩn qua endpoint công khai
+            for tc in item["sample_tests"]:
+                assert set(tc.keys()) == {"id", "input_data", "expected_output"}
 
         r_mock = client.get("/api/submissions/mock")
         assert r_mock.status_code == 200
@@ -246,6 +255,84 @@ def test_fastapi_live_endpoints_and_table_2_14_contract(migrated_db_url: str) ->
         assert not missing, f"Thiếu route Bảng 2.14: {missing}"
         # Kiểm chứng POST /api/submissions khai báo mã 202 Accepted
         assert "202" in openapi["paths"]["/api/submissions"]["post"]["responses"]
+        # Kiểm chứng docs/openapi.json luôn khớp app.openapi()
+        openapi_file = BACKEND_DIR.parent / "docs" / "openapi.json"
+        if openapi_file.exists():
+            saved = json.loads(openapi_file.read_text(encoding="utf-8"))
+            assert saved == openapi, "docs/openapi.json bị lệch so với app.openapi()"
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+def test_db_constraints_enforced(migrated_db_url: str) -> None:
+    from app.models import AIFeedback, Problem, Submission, User
+    from app.seed_data import seed_database
+
+    engine = create_engine(migrated_db_url)
+    Session = sessionmaker(bind=engine)
+    with Session() as db:
+        seed_database(db)
+        student = db.scalar(select(User).where(User.email == "sv1@codementor.local"))
+        prob = db.scalars(select(Problem)).first()
+
+        # Duplicate email
+        db.add(
+            User(
+                full_name="Dup",
+                email="sv1@codementor.local",
+                password_hash="x",
+                role="student",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            db.flush()
+        db.rollback()
+
+        # Invalid language
+        db.add(
+            Submission(
+                problem_id=prob.id,
+                user_id=student.id,
+                language="ruby",
+                source_code="puts 1",
+                status="PENDING",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            db.flush()
+        db.rollback()
+
+        # Duplicate ai_feedback.submission_id (quan hệ 1-0..1)
+        sub = Submission(
+            problem_id=prob.id,
+            user_id=student.id,
+            language="python",
+            source_code="print(1)",
+            status="AC",
+        )
+        db.add(sub)
+        db.flush()
+        db.add(
+            AIFeedback(
+                submission_id=sub.id,
+                time_complexity="O(1)",
+                space_complexity="O(1)",
+                logic_flaws=[],
+                optimization_hint="OK",
+            )
+        )
+        db.flush()
+        db.add(
+            AIFeedback(
+                submission_id=sub.id,
+                time_complexity="O(1)",
+                space_complexity="O(1)",
+                logic_flaws=[],
+                optimization_hint="Dup",
+            )
+        )
+        with pytest.raises(IntegrityError):
+            db.flush()
+        db.rollback()
+    engine.dispose()

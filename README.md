@@ -16,14 +16,21 @@ Mã nguồn và tài liệu hướng dẫn đã **đồng bộ hoàn toàn** v�
 
 ```text
 codementor-ai/
-├── docker-compose.yml       # PostgreSQL 16 + Redis 7 (healthcheck, volume pgdata)
+├── docker-compose.yml       # PostgreSQL 16 + Redis 7 (healthcheck, dữ liệu lưu trong volume), 3 image chấm bài
 ├── .env.example             # Mẫu biến môi trường (DB_URL, REDIS_URL, GEMINI_API_KEY, OLLAMA_*)
 ├── .gitignore               # Bỏ qua .venv, node_modules, .env, *.db
-├── backend/                 # FastAPI, SQLAlchemy (UUID/ENUM/JSONB), Alembic, seed_data & 12 API Contract
+├── docs/                    # ERD.md, API_CONTRACT.md, openapi.json, WEEK1_CHECKLIST.md
+├── backend/                 # FastAPI, SQLAlchemy (UUID/ENUM/JSONB), Alembic, seed_data, worker chấm bài (app/worker.py)
 ├── frontend/                # Khung giao diện (React/Next.js + Tailwind CSS + Monaco Editor — Tuần 2–4)
-├── sandbox/                 # Khung Docker Sandbox cô lập C/C++, Java, Python (Tuần 2–4)
+├── sandbox/                 # Docker Sandbox chấm bài C/C++, Java, Python trong container cô lập
 └── analysis_engine/         # Khung AST (Tree-sitter + Winnowing 3 tầng) & LLM Service (Tuần 2–4)
 ```
+
+**Tài liệu chốt Tuần 1:**
+- [`docs/ERD.md`](docs/ERD.md) — Sơ đồ ERD (Mermaid) & ràng buộc 7 bảng `UUID / ENUM / JSONB`.
+- [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) — Đặc tả 12 RESTful API (`Bảng 2.14`) & JSON mẫu.
+- [`docs/openapi.json`](docs/openapi.json) — Schema OpenAPI import thẳng vào Postman / Thunder Client.
+- [`docs/WEEK1_CHECKLIST.md`](docs/WEEK1_CHECKLIST.md) — Checklist kiểm chứng đồng bộ cho cả 3 máy trước khi sang Tuần 2.
 
 ---
 
@@ -49,6 +56,15 @@ uvicorn app.main:app --reload --port 8000
 ```
 Mở Swagger UI tại `http://localhost:8000/docs` để xem đầy đủ **12 endpoint API Contract** (Bảng 2.14 trong báo cáo) và endpoint mẫu `GET /api/submissions/mock`.
 
+**Mỗi lần kéo mã mới về, chạy lại các lệnh sau.** Dữ liệu đang có được giữ nguyên. Quên chạy migration thì nộp bài báo lỗi 500, quên dựng lại image thì worker báo "không khớp phiên bản, cần dựng lại" và bài nằm chờ.
+```powershell
+docker compose up -d --wait
+docker compose --profile sandbox build
+cd backend
+pip install -r requirements.txt
+alembic upgrade head
+```
+
 *(Lưu ý: Nếu máy đã từng chạy migration cũ dùng khóa chính `INTEGER`, hãy reset volume trước khi chạy lại: `docker compose down -v && docker compose up -d --wait && alembic upgrade head && python -m app.seed_data`.)*
 
 ### 3. Kiểm chứng 7 bảng cốt lõi trên DBeaver (`localhost:5432` | `codementor` | `admin` / `password123`)
@@ -57,7 +73,7 @@ Mở Swagger UI tại `http://localhost:8000/docs` để xem đầy đủ **12 e
 2. `classes` (`id UUID, name, lecturer_id FK, semester`)
 3. `problems` (`id UUID, class_id FK, title, description, time_limit_ms, memory_limit_kb, plagiarism_threshold`)
 4. `test_cases` (`id UUID, problem_id FK, input_data, expected_output, is_hidden`)
-5. `submissions` (`id UUID, problem_id FK, user_id FK, language, source_code, status ENUM, runtime_ms, memory_kb, created_at`)
+5. `submissions` (`id UUID, problem_id FK, user_id FK, language, source_code, status ENUM, runtime_ms, memory_kb, created_at, test_results JSONB, compile_output`)
 6. `ast_fingerprints` (`id UUID, submission_id FK, problem_id FK, tier ENUM, hash_values_json JSONB`)
 7. `ai_feedback` (`id UUID, submission_id FK/UQ, time_complexity, space_complexity, logic_flaws JSONB, optimization_hint`)
 
@@ -70,16 +86,45 @@ Dữ liệu mẫu tất định (`uuid5` giống hệt nhau trên cả 3 máy):
 
 ---
 
-## Kiểm thử nhanh (SQLite tạm, không cần bật Docker)
+## Kiểm thử nhanh
 ```powershell
 cd backend
+# Unit test (SQLite tạm, không cần bật Docker)
 .\.venv\Scripts\pytest.exe -v
+# Kiểm chứng toàn diện trên Docker PostgreSQL 16 + Redis 7 thật
+.\.venv\Scripts\python.exe scripts\verify_week1.py
 ```
 Kiểm tra: đủ 7 bảng & cột, `downgrade` → `upgrade` roundtrip, `seed_data` `UUID` idempotent, `ai_feedback.logic_flaws` kiểu mảng JSON, `GET /health`, `GET /api/problems`, `GET /api/submissions/mock`, và đủ 12 API Contract (`Bảng 2.14`) trong OpenAPI.
 
 ---
 
-## Chia 3 nhánh Giai đoạn 2 (Tuần 2 – Tuần 4)
-- **Vũ Xuân Tuấn:** `feat/docker-sandbox`, `feat/redis-queue`, `chore/db-update-*` (duy nhất Tuấn tạo migration DB)
-- **Trần Đức Long:** `feat/auth-crud`, `feat/monaco-editor`, `feat/plagiarism-ui`
-- **Nguyễn Văn Tâm:** `feat/ast-engine`, `feat/llm-feedback`, `feat/eval-testing`
+## Docker Sandbox (chấm bài C/C++, Java, Python)
+Đứng ở thư mục gốc của kho, với môi trường Python của `backend/` đã bật:
+```powershell
+# Dựng 3 image chấm bài, làm lại mỗi khi thư mục sandbox/ có thay đổi
+docker compose --profile sandbox build
+# Chấm 24 bài mẫu: 4 ngôn ngữ, mỗi ngôn ngữ đủ AC, WA, TLE, MLE, CE, RE
+python -m sandbox --demo
+# Chấm thử một bài của mình
+python -m sandbox bai.cpp --input "3 5" --expect "8"
+```
+Dựng cả ba image cùng lúc, Docker đôi khi báo `parent snapshot … does not exist`. Đó là lỗi của Docker chứ không phải của Dockerfile, chạy lại lệnh là được.
+
+Cách dùng: [`sandbox/README.md`](sandbox/README.md). Thiết kế, lý do chọn, kết quả thử tấn công và số đo p50/p95: [`docs/SANDBOX.md`](docs/SANDBOX.md).
+
+### Judge Worker
+Máy chủ API chỉ nhận bài rồi đẩy vào hàng đợi Redis, còn chấm là việc của worker. Mở thêm một cửa sổ PowerShell:
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python -m app.worker
+```
+Chưa mở worker thì bài nộp cứ nằm ở trạng thái `PENDING`, mở lên là được chấm. Số bài chấm cùng lúc đặt ở `JUDGE_CONCURRENCY` trong `.env`, mỗi bài dùng tối đa 1 CPU và 512 MB RAM; quản trị viên đổi hai con số này trên trang Cấu hình hệ thống. Tắt Redis, Docker hay worker giữa chừng thì chuyện gì xảy ra: xem mục 5 của [`docs/SANDBOX.md`](docs/SANDBOX.md).
+
+---
+
+## Quy ước nhánh Git (1 người = 1 nhánh riêng, commit theo tuần)
+Mỗi thành viên chỉ làm việc trên **1 nhánh duy nhất** và commit theo từng tuần (`feat(week1): ...`, `feat(week2): ...`, `feat(week3): ...`, `feat(week4): ...`), cuối mỗi tuần mở Pull Request gộp vào `main`:
+- **Vũ Xuân Tuấn:** `dev/tuan` *(System, DB & Sandbox — duy nhất Tuấn tạo migration DB)*
+- **Trần Đức Long:** `dev/long` *(Web Full-stack & UI/UX)*
+- **Nguyễn Văn Tâm:** `dev/tam` *(AI, AST & Kiểm thử)*

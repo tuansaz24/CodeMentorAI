@@ -1,0 +1,616 @@
+{
+  "pairs": [
+    {
+      "submission_a": "bai-linh",
+      "submission_b": "bai-khoa-truoc-1",
+      "similarity": 0.9643,
+      "tier": "historical",
+      "matched_lines": [
+        [1, 1],
+        [2, 2],
+        [3, 3],
+        [4, 4],
+        [5, 5],
+        [6, 6],
+        [7, 7],
+        [8, 8],
+        [9, 9],
+        [10, 10],
+        [12, 12],
+        [13, 13],
+        [13, 19],
+        [18, 18],
+        [18, 20],
+        [19, 18]
+      ]
+    },
+    {
+      "submission_a": "bai-bao",
+      "submission_b": "bai-linh",
+      "similarity": 0.6364,
+      "tier": "same_class",
+      "matched_lines": [
+        [3, 2],
+        [4, 3],
+        [5, 4],
+        [6, 5],
+        [7, 6],
+        [8, 7],
+        [9, 8],
+        [10, 9],
+        [11, 10],
+        [13, 12],
+        [14, 13],
+        [14, 18],
+        [15, 18],
+        [15, 19]
+      ]
+    },
+    {
+      "submission_a": "bai-bao",
+      "submission_b": "bai-khoa-truoc-1",
+      "similarity": 0.6176,
+      "tier": "historical",
+      "matched_lines": [
+        [3, 2],
+        [4, 3],
+        [5, 4],
+        [6, 5],
+        [7, 6],
+        [8, 7],
+        [9, 8],
+        [10, 9],
+        [11, 10],
+        [13, 12],
+        [14, 13],
+        [15, 18]
+      ]
+    },
+    {
+      "submission_a": "bai-an",
+      "submission_b": "bai-ma-mau-1",
+      "similarity": 0.5909,
+      "tier": "seed",
+      "matched_lines": [
+        [2, 1],
+        [4, 2],
+        [5, 3],
+        [6, 4],
+        [7, 5],
+        [8, 6],
+        [9, 7],
+        [10, 8]
+      ]
+    },
+    {
+      "submission_a": "bai-an",
+      "submission_b": "bai-ha",
+      "similarity": 0.56,
+      "tier": "same_class",
+      "matched_lines": [
+        [4, 4],
+        [5, 2],
+        [5, 5],
+        [5, 6],
+        [6, 8],
+        [7, 9],
+        [8, 10],
+        [9, 11],
+        [10, 3],
+        [10, 12],
+        [15, 4],
+        [15, 16]
+      ]
+    },
+    {
+      "submission_a": "bai-ha",
+      "submission_b": "bai-ma-mau-1",
+      "similarity": 0.3103,
+      "tier": "seed",
+      "matched_lines": [
+        [4, 2],
+        [5, 3],
+        [6, 3],
+        [8, 4],
+        [9, 5],
+        [10, 6],
+        [11, 7],
+        [12, 8]
+      ]
+    },
+    {
+      "submission_a": "bai-tuan",
+      "submission_b": "bai-mai",
+      "similarity": 0.1852,
+      "tier": "same_class",
+      "matched_lines": [
+        [2, 4],
+        [3, 5],
+        [4, 6]
+      ]
+    },
+    {
+      "submission_a": "bai-bao",
+      "submission_b": "bai-mai",
+      "similarity": 0.1053,
+      "tier": "same_class",
+      "matched_lines": [
+        [4, 3],
+        [5, 4],
+        [5, 5],
+        [6, 4],
+        [6, 5],
+        [7, 5],
+        [14, 6]
+      ]
+    },
+    {
+      "submission_a": "bai-linh",
+      "submission_b": "bai-mai",
+      "similarity": 0.1053,
+      "tier": "same_class",
+      "matched_lines": [
+        [3, 3],
+        [4, 4],
+        [4, 5],
+        [5, 4],
+        [5, 5],
+        [6, 5],
+        [13, 6]
+      ]
+    },
+    {
+      "submission_a": "bai-mai",
+      "submission_b": "bai-khoa-truoc-1",
+      "similarity": 0.1026,
+      "tier": "historical",
+      "matched_lines": [
+        [3, 3],
+        [4, 4],
+        [4, 5],
+        [5, 4],
+        [5, 5],
+        [5, 6],
+        [6, 13]
+      ]
+    },
+    {
+      "submission_a": "bai-tuan",
+      "submission_b": "bai-bao",
+      "similarity": 0.1,
+      "tier": "same_class",
+      "matched_lines": [
+        [2, 5],
+        [2, 6],
+        [2, 13],
+        [3, 5],
+        [3, 6],
+        [3, 11],
+        [4, 14],
+        [5, 10],
+        [9, 15]
+      ]
+    },
+    {
+      "submission_a": "bai-tuan",
+      "submission_b": "bai-linh",
+      "similarity": 0.1,
+      "tier": "same_class",
+      "matched_lines": [
+        [2, 4],
+        [2, 5],
+        [2, 12],
+        [3, 4],
+        [3, 5],
+        [3, 10],
+        [4, 13],
+        [5, 9],
+        [9, 18],
+        [9, 19]
+      ]
+    },
+    {
+      "submission_a": "bai-huy",
+      "submission_b": "bai-mai",
+      "similarity": 0.1,
+      "tier": "same_class",
+      "matched_lines": [
+        [3, 5],
+        [4, 5],
+        [5, 6],
+        [6, 10],
+        [7, 9],
+        [7, 11],
+        [8, 4],
+        [8, 5]
+      ]
+    },
+    {
+      "submission_a": "bai-tuan",
+      "submission_b": "bai-khoa-truoc-1",
+      "similarity": 0.0976,
+      "tier": "historical",
+      "matched_lines": [
+        [2, 4],
+        [2, 5],
+        [2, 12],
+        [3, 4],
+        [3, 5],
+        [3, 10],
+        [4, 13],
+        [5, 9],
+        [9, 18]
+      ]
+    },
+    {
+      "submission_a": "bai-ha",
+      "submission_b": "bai-mai",
+      "similarity": 0.0909,
+      "tier": "same_class",
+      "matched_lines": [
+        [5, 3],
+        [6, 4],
+        [6, 5],
+        [10, 6],
+        [11, 8]
+      ]
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-anh",
+      "similarity": 0.087,
+      "tier": "same_class",
+      "matched_lines": [
+        [4, 8],
+        [5, 9]
+      ]
+    },
+    {
+      "submission_a": "bai-tuan",
+      "submission_b": "bai-ha",
+      "similarity": 0.0857,
+      "tier": "same_class",
+      "matched_lines": [
+        [2, 6],
+        [2, 7],
+        [3, 6],
+        [9, 8]
+      ]
+    },
+    {
+      "submission_a": "bai-ha",
+      "submission_b": "bai-bao",
+      "similarity": 0.0667,
+      "tier": "same_class",
+      "matched_lines": [
+        [5, 4],
+        [6, 5],
+        [6, 6],
+        [7, 4],
+        [8, 5]
+      ]
+    },
+    {
+      "submission_a": "bai-ha",
+      "submission_b": "bai-linh",
+      "similarity": 0.0667,
+      "tier": "same_class",
+      "matched_lines": [
+        [5, 3],
+        [6, 4],
+        [6, 5],
+        [7, 3],
+        [8, 4]
+      ]
+    },
+    {
+      "submission_a": "bai-mai",
+      "submission_b": "bai-ma-mau-1",
+      "similarity": 0.0667,
+      "tier": "seed",
+      "matched_lines": [
+        [4, 3],
+        [5, 3],
+        [6, 6],
+        [8, 7]
+      ]
+    },
+    {
+      "submission_a": "bai-ha",
+      "submission_b": "bai-khoa-truoc-1",
+      "similarity": 0.0652,
+      "tier": "historical",
+      "matched_lines": [
+        [5, 3],
+        [6, 4],
+        [6, 5],
+        [7, 3],
+        [8, 4]
+      ]
+    },
+    {
+      "submission_a": "bai-an",
+      "submission_b": "bai-mai",
+      "similarity": 0.0645,
+      "tier": "same_class",
+      "matched_lines": [
+        [5, 4],
+        [5, 5],
+        [8, 6],
+        [9, 8]
+      ]
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-huy",
+      "similarity": 0.0625,
+      "tier": "same_class",
+      "matched_lines": [
+        [5, 5],
+        [5, 6]
+      ]
+    },
+    {
+      "submission_a": "bai-huy",
+      "submission_b": "bai-anh",
+      "similarity": 0.0476,
+      "tier": "same_class",
+      "matched_lines": [
+        [5, 9],
+        [6, 9]
+      ]
+    },
+    {
+      "submission_a": "bai-huy",
+      "submission_b": "bai-ma-mau-1",
+      "similarity": 0.0435,
+      "tier": "seed",
+      "matched_lines": [
+        [5, 4],
+        [6, 4]
+      ]
+    },
+    {
+      "submission_a": "bai-an",
+      "submission_b": "bai-huy",
+      "similarity": 0.0417,
+      "tier": "same_class",
+      "matched_lines": [
+        [6, 5],
+        [6, 6]
+      ]
+    },
+    {
+      "submission_a": "bai-ha",
+      "submission_b": "bai-huy",
+      "similarity": 0.037,
+      "tier": "same_class",
+      "matched_lines": [
+        [8, 5],
+        [8, 6]
+      ]
+    },
+    {
+      "submission_a": "bai-tuan",
+      "submission_b": "bai-ma-mau-1",
+      "similarity": 0.0303,
+      "tier": "seed",
+      "matched_lines": [
+        [2, 3],
+        [3, 3]
+      ]
+    },
+    {
+      "submission_a": "bai-tuan",
+      "submission_b": "bai-an",
+      "similarity": 0.0294,
+      "tier": "same_class",
+      "matched_lines": [
+        [2, 5],
+        [3, 5]
+      ]
+    },
+    {
+      "submission_a": "bai-bao",
+      "submission_b": "bai-ma-mau-1",
+      "similarity": 0.0233,
+      "tier": "seed",
+      "matched_lines": [
+        [5, 3],
+        [6, 3]
+      ]
+    },
+    {
+      "submission_a": "bai-linh",
+      "submission_b": "bai-ma-mau-1",
+      "similarity": 0.0233,
+      "tier": "seed",
+      "matched_lines": [
+        [4, 3],
+        [5, 3]
+      ]
+    },
+    {
+      "submission_a": "bai-an",
+      "submission_b": "bai-bao",
+      "similarity": 0.0227,
+      "tier": "same_class",
+      "matched_lines": [
+        [5, 5],
+        [5, 6]
+      ]
+    },
+    {
+      "submission_a": "bai-an",
+      "submission_b": "bai-linh",
+      "similarity": 0.0227,
+      "tier": "same_class",
+      "matched_lines": [
+        [5, 4],
+        [5, 5]
+      ]
+    },
+    {
+      "submission_a": "bai-an",
+      "submission_b": "bai-khoa-truoc-1",
+      "similarity": 0.0222,
+      "tier": "historical",
+      "matched_lines": [
+        [5, 4],
+        [5, 5]
+      ]
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-tuan",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-an",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-ha",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-bao",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-linh",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-mai",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-tuan",
+      "submission_b": "bai-huy",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-tuan",
+      "submission_b": "bai-anh",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-an",
+      "submission_b": "bai-anh",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-ha",
+      "submission_b": "bai-anh",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-bao",
+      "submission_b": "bai-huy",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-bao",
+      "submission_b": "bai-anh",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-linh",
+      "submission_b": "bai-huy",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-linh",
+      "submission_b": "bai-anh",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-mai",
+      "submission_b": "bai-anh",
+      "similarity": 0.0,
+      "tier": "same_class",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-khoa-truoc-1",
+      "similarity": 0.0,
+      "tier": "historical",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-huy",
+      "submission_b": "bai-khoa-truoc-1",
+      "similarity": 0.0,
+      "tier": "historical",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-anh",
+      "submission_b": "bai-khoa-truoc-1",
+      "similarity": 0.0,
+      "tier": "historical",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-long",
+      "submission_b": "bai-ma-mau-1",
+      "similarity": 0.0,
+      "tier": "seed",
+      "matched_lines": []
+    },
+    {
+      "submission_a": "bai-anh",
+      "submission_b": "bai-ma-mau-1",
+      "similarity": 0.0,
+      "tier": "seed",
+      "matched_lines": []
+    }
+  ],
+  "skipped": [
+    {
+      "submission_id": "bai-nam",
+      "label": "Vương Hải Nam",
+      "reason": "Bài lỗi biên dịch nên không phân tích được đầy đủ."
+    },
+    {
+      "submission_id": "bai-dung",
+      "label": "Cao Thùy Dung",
+      "reason": "Bài quá ngắn sau khi bỏ phần khung. Hai bài ngắn dễ giống nhau dù viết độc lập nên không so."
+    }
+  ]
+}

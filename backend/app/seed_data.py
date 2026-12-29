@@ -63,7 +63,7 @@ SEED_PROBLEMS = [
         ),
         "time_limit_ms": 1000,
         "memory_limit_kb": 65536,
-        "plagiarism_threshold": 0.85,
+        "plagiarism_threshold": 0.5,
         "test_cases": [
             {"input_data": "3 5\n", "expected_output": "8\n", "is_hidden": False},
             {"input_data": "-10 4\n", "expected_output": "-6\n", "is_hidden": False},
@@ -81,7 +81,7 @@ SEED_PROBLEMS = [
         ),
         "time_limit_ms": 1500,
         "memory_limit_kb": 131072,
-        "plagiarism_threshold": 0.75,
+        "plagiarism_threshold": 0.5,
         "test_cases": [
             {"input_data": "4 9\n2 7 11 15\n", "expected_output": "0 1\n", "is_hidden": False},
             {"input_data": "3 6\n3 2 4\n", "expected_output": "1 2\n", "is_hidden": False},
@@ -98,7 +98,7 @@ SEED_PROBLEMS = [
         ),
         "time_limit_ms": 1000,
         "memory_limit_kb": 65536,
-        "plagiarism_threshold": 0.80,
+        "plagiarism_threshold": 0.5,
         "test_cases": [
             {"input_data": "7\n", "expected_output": "YES\n", "is_hidden": False},
             {"input_data": "10\n", "expected_output": "NO\n", "is_hidden": False},
