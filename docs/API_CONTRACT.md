@@ -34,6 +34,52 @@
 | 11 | `GET` / `PUT` | `/api/admin/sandbox-config` | Admin | `dev/tuan` | Đọc và cập nhật giới hạn CPU, RAM, timeout, `pids-limit`. |
 | 12 | `GET` / `PUT` | `/api/admin/llm-quota` | Admin | `dev/tam` | Quản lý provider (`gemini` / `ollama`), API key và hạn mức quota LLM. |
 
+### 2.1. Endpoint bổ sung của `dev/long`
+
+12 endpoint trên giữ nguyên đường dẫn, tham số và các trường trả về. Để có đủ thao tác xem, sửa, xóa mà use case Bảng 2.1, 2.2, 2.6 yêu cầu, nhánh `dev/long` thêm:
+
+| Phương thức | Endpoint | Quyền truy cập | Chức năng chính |
+| :---: | :--- | :---: | :--- |
+| `GET` / `PUT` / `DELETE` | `/api/classes/{id}` | GV phụ trách / Admin | Xem, sửa, xóa lớp. Lớp đã có bài nộp thì `DELETE` trả `409`, cần `?force=true`. |
+| `GET` | `/api/classes/{id}/stats` | GV phụ trách / Admin | Thống kê bài nộp theo bài tập và trạng thái chấm. |
+| `GET` | `/api/classes/{id}/problems` | GV phụ trách / Admin | Danh sách bài tập của một lớp. |
+| `GET` | `/api/problems/{id}` | SV / GV / Admin | Đề bài và test công khai (không trả nội dung test ẩn). |
+| `PUT` / `DELETE` | `/api/problems/{id}` | GV phụ trách / Admin | Sửa, xóa bài tập (`409` nếu đã có bài nộp, như trên). |
+| `GET` | `/api/problems/{id}/test-cases` | GV phụ trách / Admin | Toàn bộ test-case, kể cả test ẩn. |
+| `PUT` / `DELETE` | `/api/test-cases/{id}` | GV phụ trách / Admin | Sửa, xóa một test-case. |
+| `GET` | `/api/submissions` | SV (bài của mình) / GV / Admin | Lịch sử nộp bài; lọc theo `problem_id`, `class_id`, `status`, có `limit` và `offset`. |
+| `GET` | `/api/submissions/{id}/source` | SV (chủ) / GV phụ trách / Admin | Mã nguồn đã nộp. |
+| `GET` | `/api/me/progress` | Sinh viên | Tiến độ từng bài tập của sinh viên đang đăng nhập. |
+| `GET` / `POST` | `/api/admin/users` | Admin | Danh sách tài khoản, tạo tài khoản. |
+| `PUT` | `/api/admin/users/{id}` | Admin | Đổi họ tên, vai trò, mật khẩu; khóa hoặc mở khóa. |
+
+**Dùng chung cho cả ba nhánh.** `backend/app/deps.py` có sẵn `require_roles(...)`, `get_managed_class`, `get_managed_problem` và `get_readable_submission`. Nhánh nào viết endpoint mới thì gọi các hàm này thay vì tự kiểm tra JWT.
+
+**Mã lỗi.** `401` chưa đăng nhập hoặc token hết hạn, `403` sai quyền, `404` không có dữ liệu, `409` thao tác xung đột với dữ liệu đang có, `422` dữ liệu gửi lên chưa hợp lệ.
+
+**Sau khi thêm hoặc sửa endpoint**, chạy `python scripts/export_openapi.py` trong `backend/` để sinh lại `docs/openapi.json`. Khi Git báo xung đột ở file này lúc gộp nhánh cũng chạy lại lệnh đó.
+
+### 2.2. Đề xuất bổ sung cho `GET /api/submissions/{id}` (chờ `dev/tuan`)
+
+Hợp đồng hiện chỉ có trạng thái chung của bài nộp, nên giao diện chưa thể cho sinh viên biết sai ở test nào hay lỗi biên dịch gì. Giao diện đã đọc sẵn hai trường **tùy chọn** sau; máy chấm chưa trả về thì màn hình vẫn chạy và báo "chưa có kết quả chi tiết".
+
+```json
+{
+  "compile_output": "main.c:4:5: error: expected ';' before 'return'",
+  "test_results": [
+    {
+      "index": 1, "is_hidden": false, "status": "AC", "runtime_ms": 12, "memory_kb": 9000,
+      "input_data": "3 5\n", "expected_output": "8\n", "actual_output": "8\n"
+    },
+    { "index": 3, "is_hidden": true, "status": "WA", "runtime_ms": 14, "memory_kb": 9100 }
+  ]
+}
+```
+
+- `index` đánh số từ 1, theo đúng thứ tự trong `GET /api/problems/{id}/test-cases` (công khai trước, ẩn sau).
+- Test ẩn **không** kèm `input_data`, `expected_output`, `actual_output`.
+- `compile_output` chỉ có khi `status` là `CE`.
+
 ## 3. JSON mẫu chuẩn (`GET /api/submissions/mock`)
 
 ```json
