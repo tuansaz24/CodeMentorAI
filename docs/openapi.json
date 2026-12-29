@@ -998,7 +998,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SubmissionCreate"
+                "$ref": "#/components/schemas/SubmissionCreateIn"
               }
             }
           }
@@ -1285,6 +1285,55 @@
         }
       }
     },
+    "/api/submissions/{id}": {
+      "get": {
+        "tags": [
+          "Submissions & Sandbox"
+        ],
+        "summary": "Get Submission",
+        "description": "[SV (chủ) / GV phụ trách / Admin] Trạng thái chấm, thời gian, bộ nhớ và kết quả từng test.",
+        "operationId": "get_submission_api_submissions__id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionResultOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/problems/{id}/seed-code": {
       "post": {
         "tags": [
@@ -1329,55 +1378,6 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Upload Seed Code Api Problems  Id  Seed Code Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/submissions/{id}": {
-      "get": {
-        "tags": [
-          "Submissions & Sandbox"
-        ],
-        "summary": "Get Submission",
-        "description": "[SV (chủ) / GV] Lấy trạng thái chấm, runtime_ms, memory_kb và kết quả test công khai.",
-        "operationId": "get_submission_api_submissions__id__get",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SubmissionResultContract"
                 }
               }
             }
@@ -2550,7 +2550,7 @@
         ],
         "title": "SubmissionAccepted"
       },
-      "SubmissionCreate": {
+      "SubmissionCreateIn": {
         "properties": {
           "problem_id": {
             "type": "string",
@@ -2569,6 +2569,9 @@
           },
           "source_code": {
             "type": "string",
+            "maxLength": 65536,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
             "title": "Source Code"
           }
         },
@@ -2578,7 +2581,7 @@
           "language",
           "source_code"
         ],
-        "title": "SubmissionCreate"
+        "title": "SubmissionCreateIn"
       },
       "SubmissionListItem": {
         "properties": {
@@ -2762,6 +2765,102 @@
         ],
         "title": "SubmissionResultContract",
         "description": "Hợp đồng JSON giao tiếp chung cho cả 3 thành viên (đồng bộ Báo cáo Word)."
+      },
+      "SubmissionResultOut": {
+        "properties": {
+          "submission_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Submission Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "CE",
+              "RE"
+            ],
+            "title": "Status"
+          },
+          "runtime_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Ms"
+          },
+          "memory_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kb"
+          },
+          "plagiarism": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlagiarismResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ai_feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AIFeedbackContract"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compile_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compile Output",
+            "description": "Chỉ có khi trạng thái là CE."
+          },
+          "test_results": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/TestResultOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submission_id",
+          "status"
+        ],
+        "title": "SubmissionResultOut"
       },
       "SubmissionSourceOut": {
         "properties": {
@@ -2955,6 +3054,98 @@
         },
         "type": "object",
         "title": "TestCaseUpdate"
+      },
+      "TestResultOut": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index",
+            "description": "Đánh số từ 1, cùng thứ tự với GET /api/problems/{id}/test-cases."
+          },
+          "is_hidden": {
+            "type": "boolean",
+            "title": "Is Hidden"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "AC",
+              "WA",
+              "TLE",
+              "MLE",
+              "CE",
+              "RE"
+            ],
+            "title": "Status"
+          },
+          "runtime_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Ms",
+            "description": "Thời gian CPU. Trống nghĩa là test chưa kịp chạy."
+          },
+          "memory_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kb"
+          },
+          "input_data": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Data",
+            "description": "Luôn trống với test ẩn, hai trường dưới cũng vậy."
+          },
+          "expected_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Output"
+          },
+          "actual_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Output"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "is_hidden",
+          "status",
+          "runtime_ms",
+          "memory_kb"
+        ],
+        "title": "TestResultOut"
       },
       "TokenResponse": {
         "properties": {

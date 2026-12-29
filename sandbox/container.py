@@ -21,6 +21,10 @@ class SandboxError(RuntimeError):
     """Docker hoặc container hỏng. Đây không phải lỗi của bài nộp nên không được chấm thành RE."""
 
 
+class ContainerCrashed(SandboxError):
+    """Container đã khởi động xong rồi mới chết hoặc không trả lời nữa, nên có thể là do chính bài nộp."""
+
+
 @dataclass(frozen=True)
 class ContainerLimits:
     """Giới hạn cho cả container, quản trị viên chỉnh được (khác giới hạn của từng bài tập)."""
@@ -117,6 +121,7 @@ class Container:
     def __init__(self, docker: DockerClient, image: str, limits: ContainerLimits) -> None:
         self.name = f"codementor-{uuid.uuid4().hex[:16]}"
         self._docker = docker
+        self._ready = False
         try:
             self._process = subprocess.Popen(
                 docker.run_command(self.name, image, limits),
@@ -124,6 +129,8 @@ class Container:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 creationflags=_NO_WINDOW,
+                # Ctrl+C ở cửa sổ worker không được làm chết container đang chấm.
+                start_new_session=True,
             )
         except OSError as error:
             raise SandboxError(f"Không gọi được Docker: {error}") from error
@@ -132,6 +139,7 @@ class Container:
                 ready = self._read_line()
             if ready != f"READY {PROTOCOL_VERSION}":
                 raise SandboxError(f"Image {image} không khớp phiên bản, cần dựng lại (nhận được {ready!r})")
+            self._ready = True
         except BaseException:
             self.kill()
             self._close_pipes()
@@ -159,7 +167,7 @@ class Container:
             self._send("\n".join((header, *command, "")).encode() + stdin)
             reply = self._read_line().split()
             if len(reply) != 10 or reply[0] != "DONE":
-                raise SandboxError(f"Container trả lời sai khuôn: {reply!r}")
+                raise ContainerCrashed(f"Container trả lời sai khuôn: {reply!r}")
             exit_code, signal, cpu, wall, memory, out_kept, out_size, err_kept = map(int, reply[2:])
             return Outcome(
                 reason=reply[1],
@@ -237,4 +245,5 @@ class Container:
         except subprocess.TimeoutExpired:
             self.kill()
         reason = _readable(self._process.stderr.read().decode("utf-8", "replace"))
-        return SandboxError(f"Container dừng đột ngột: {reason or 'không rõ lý do'}")
+        error = ContainerCrashed if self._ready else SandboxError
+        return error(f"Container dừng đột ngột: {reason or 'không rõ lý do'}")

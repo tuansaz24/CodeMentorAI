@@ -1,7 +1,7 @@
 """FastAPI entry point — đồng bộ 100% hợp đồng 12 API trong Bảng 2.14 của Báo cáo KLTN.
 
 Trạng thái:
-- Hoạt động thực với PostgreSQL: GET /health và toàn bộ endpoint của nhánh dev/long (app/routers/).
+- Hoạt động thực: GET /health và các endpoint trong app/routers/ (dev/long; nộp bài và xem kết quả của dev/tuan).
 - Trả JSON mẫu đồng bộ báo cáo: GET /api/submissions/mock (UUID + logic_flaws: list[str]).
 - Khai báo đầy đủ 12 endpoint Bảng 2.14 (không tiền tố /v1/) với HTTPBearer (JWT)
   các endpoint chưa cài đặt trả 501 Not Implemented kèm tên nhánh phụ trách.
@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.deps import bearer_scheme
-from app.routers import admin_users, auth, classes, history, problems
+from app.routers import admin_users, auth, classes, history, problems, submissions
 from app.schemas import (
     AIFeedbackContract,
     HealthResponse,
@@ -27,8 +27,6 @@ from app.schemas import (
     PlagiarismScanResponse,
     SandboxConfig,
     SeedCodeCreate,
-    SubmissionAccepted,
-    SubmissionCreate,
     SubmissionResultContract,
 )
 
@@ -117,6 +115,10 @@ def get_mock_submission_contract() -> SubmissionResultContract:
     )
 
 
+# Nhánh dev/tuan: nộp bài và xem kết quả. Phải đứng sau /api/submissions/mock, nếu không "mock" bị hiểu là một {id}.
+app.include_router(submissions.router)
+
+
 # --- 12 API Contract Endpoints synced with Bảng 2.14 ---
 @app.post("/api/problems/{id}/seed-code", tags=["Classes & Problems"])
 def upload_seed_code(
@@ -126,33 +128,6 @@ def upload_seed_code(
 ) -> dict:
     """[GV / Admin] Nạp mã nguồn tham chiếu và lưu AST fingerprint tầng seed."""
     raise _not_implemented("dev/tam", f"POST /api/problems/{id}/seed-code")
-
-
-@app.post(
-    "/api/submissions",
-    response_model=SubmissionAccepted,
-    status_code=status.HTTP_202_ACCEPTED,
-    tags=["Submissions & Sandbox"],
-)
-def create_submission(
-    _payload: SubmissionCreate,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> SubmissionAccepted:
-    """[Sinh viên] Nộp code, lưu PENDING, đẩy job Redis (LPUSH), trả 202 Accepted."""
-    raise _not_implemented("dev/tuan", "POST /api/submissions")
-
-
-@app.get(
-    "/api/submissions/{id}",
-    response_model=SubmissionResultContract,
-    tags=["Submissions & Sandbox"],
-)
-def get_submission(
-    id: UUID,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> SubmissionResultContract:
-    """[SV (chủ) / GV] Lấy trạng thái chấm, runtime_ms, memory_kb và kết quả test công khai."""
-    raise _not_implemented("dev/tuan", f"GET /api/submissions/{id}")
 
 
 @app.post(

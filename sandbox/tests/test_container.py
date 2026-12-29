@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from sandbox import container as container_module
-from sandbox.container import ContainerLimits, DockerClient, SandboxError
+from sandbox.container import ContainerCrashed, ContainerLimits, DockerClient, SandboxError
 
 FAKE_DOCKER = f'"{Path(sys.executable).as_posix()}" "{Path(__file__).with_name("fake_docker.py").as_posix()}"'
 OPTIONS = {"cwd": "/work/run", "cpu_ms": 100, "wall_ms": 100, "memory_kb": 1024, "stack_kb": 512}
@@ -39,8 +39,9 @@ def test_reply_is_read_by_length_so_programs_cannot_forge_it(start) -> None:
 
 
 def test_docker_not_running(start) -> None:
-    with pytest.raises(SandboxError, match="Cannot connect to the Docker daemon"):
+    with pytest.raises(SandboxError, match="Cannot connect to the Docker daemon") as error:
         start("no-daemon")
+    assert not isinstance(error.value, ContainerCrashed)  # không phải tại bài nộp
 
 
 def test_docker_not_installed() -> None:
@@ -57,7 +58,7 @@ def test_outdated_image_is_reported(start) -> None:
 
 def test_container_dies_while_running(start) -> None:
     container = start("dies")
-    with pytest.raises(SandboxError, match="No space left on device"):
+    with pytest.raises(ContainerCrashed, match="No space left on device"):
         container.execute(["x"], **OPTIONS)
 
 
@@ -65,7 +66,7 @@ def test_container_that_never_answers_is_killed(start, monkeypatch: pytest.Monke
     monkeypatch.setattr(container_module, "REPLY_GRACE_S", 0.5)
     container = start("hangs")
     started = time.monotonic()
-    with pytest.raises(SandboxError):
+    with pytest.raises(ContainerCrashed):
         container.execute(["x"], **OPTIONS)
     assert time.monotonic() - started < 10
 

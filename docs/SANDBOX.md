@@ -1,4 +1,4 @@
-# Docker Sandbox: thiết kế và lý do
+# Docker Sandbox và Judge Worker: thiết kế và lý do
 
 Phần này ứng với §1.4, Bảng 1.6, Hình 2.10 và lớp `SandboxRunnerService` ở Hình 2.13 của báo cáo. Cách chạy thử nằm ở [`sandbox/README.md`](../sandbox/README.md).
 
@@ -58,14 +58,38 @@ Thời gian và bộ nhớ của từng bài tập do `harness` canh bên trong.
 
 | | Tuần 1 | Hiện tại | Lý do |
 |---|---:|---:|---|
-| CPU | 0,5 | 1 | Biên dịch một bài C++ dùng `<bits/stdc++.h>` và `<regex>` mất 14,8 giây với 0,5 CPU, còn 8,9 giây với 1 CPU |
+| CPU | 0,5 | 1 | Biên dịch một bài C++ dùng `<bits/stdc++.h>` và `<regex>` mất 20 đến 24 giây với 0,5 CPU, còn 10 giây với 1 CPU (cùng 512 MB) |
 | RAM | 256 MB | 512 MB | Với 256 MB, chính bài đó hết bộ nhớ khi biên dịch và bị báo CE oan |
 | Thời gian một lần chạy | 1 giây | 10 giây | Giới hạn này phải dài hơn giới hạn của bài tập; bài "Two Sum" trong dữ liệu mẫu đã cho 1,5 giây |
 | Số tiến trình | 64 | 64 | Đủ cho JVM và `g++`, vẫn chặn được fork bomb |
 
 Đo trên máy i3-1125G4 (4 nhân, RAM 7,7 GB), Docker 29.1 trong WSL2.
 
-## 5. Giới hạn đã biết
+## 5. Hàng đợi và Judge Worker
+
+`POST /api/submissions` lưu bài với trạng thái `PENDING`, đẩy mã bài vào Redis bằng `LPUSH` rồi trả `202` ngay. Việc chấm nằm ở tiến trình khác, `python -m app.worker`: lấy bài bằng `BRPOP`, nạp mã nguồn và test-case từ PostgreSQL, gọi sandbox, ghi kết quả. Một worker chấm cùng lúc nhiều bài (`JUDGE_CONCURRENCY`), và có thể mở nhiều worker, kể cả trên nhiều máy.
+
+Redis chỉ giữ mã bài nộp. Bài nào chưa chấm thì xem cột `submissions.status`, nên mất dữ liệu trong Redis cũng không mất bài.
+
+| Sự cố | Hệ thống làm gì |
+|---|---|
+| Redis tắt lúc sinh viên nộp | Vẫn nhận bài. Redis chạy lại thì trong vòng 20 giây worker tìm ra bài chưa có trong hàng đợi và đẩy vào. |
+| Worker bị tắt ngang | Bài đang chấm vẫn là `PENDING`, container tự xóa. Khóa giữ bài hết hạn sau 3 phút, rồi worker khác chấm lại từ đầu. |
+| Docker tắt hoặc thiếu image | Bài được trả về đầu hàng đợi, cứ 5 giây thử lại một lần. Không bài nào bị ghi RE oan. |
+| Bài làm container chết khi đang chấm | Xếp lại cuối hàng để không cản bài khác. Đủ 3 lần thì kết luận RE. |
+| Một bài nằm hai lần trong hàng đợi | Chỉ chấm một lần, nhờ khóa trong Redis và nhờ xem lại trạng thái trước khi ghi. |
+| Giảng viên xóa hết test-case sau khi có bài nộp | Bài nằm chờ, có test-case trở lại thì được chấm. |
+
+| Khóa trong Redis | Nội dung |
+|---|---|
+| `judge:queue` | Danh sách mã bài nộp đang chờ |
+| `judge:running:<mã bài>` | Có worker đang chấm bài này, tự hết hạn sau 3 phút |
+| `judge:crashes:<mã bài>` | Số lần bài này làm chết container |
+| `judge:sweep` | Vừa có worker tìm bài bị rơi, 20 giây sau mới cần tìm lại |
+
+Kết quả từng test nằm ở cột `submissions.test_results`, thông báo của trình biên dịch ở `submissions.compile_output`. Với test ẩn chỉ lưu trạng thái, thời gian và bộ nhớ, không lưu dữ liệu vào, đáp án hay những gì bài in ra, nên không endpoint nào lỡ trả ra được.
+
+## 6. Giới hạn đã biết
 
 - Container dùng chung nhân Linux với máy chủ. Lỗ hổng của nhân có thể bị lợi dụng để thoát ra ngoài; muốn chặn hẳn phải dùng máy ảo hoặc gVisor.
 - Sinh viên vẫn suy ra được chút ít về test ẩn qua trạng thái và thời gian chạy, như ở mọi hệ thống chấm tự động.

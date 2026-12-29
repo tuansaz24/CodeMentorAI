@@ -20,7 +20,7 @@ codementor-ai/
 ├── .env.example             # Mẫu biến môi trường (DB_URL, REDIS_URL, GEMINI_API_KEY, OLLAMA_*)
 ├── .gitignore               # Bỏ qua .venv, node_modules, .env, *.db
 ├── docs/                    # ERD.md, API_CONTRACT.md, openapi.json, WEEK1_CHECKLIST.md
-├── backend/                 # FastAPI, SQLAlchemy (UUID/ENUM/JSONB), Alembic, seed_data & scripts/verify_week1.py
+├── backend/                 # FastAPI, SQLAlchemy (UUID/ENUM/JSONB), Alembic, seed_data, worker chấm bài (app/worker.py)
 ├── frontend/                # Khung giao diện (React/Next.js + Tailwind CSS + Monaco Editor — Tuần 2–4)
 ├── sandbox/                 # Docker Sandbox chấm bài C/C++, Java, Python trong container cô lập
 └── analysis_engine/         # Khung AST (Tree-sitter + Winnowing 3 tầng) & LLM Service (Tuần 2–4)
@@ -56,6 +56,8 @@ uvicorn app.main:app --reload --port 8000
 ```
 Mở Swagger UI tại `http://localhost:8000/docs` để xem đầy đủ **12 endpoint API Contract** (Bảng 2.14 trong báo cáo) và endpoint mẫu `GET /api/submissions/mock`.
 
+**Mỗi lần kéo mã mới về, chạy lại `pip install -r requirements.txt` và `alembic upgrade head`.** Tuần 3 thêm hai cột vào bảng `submissions`; chưa chạy migration thì nộp bài sẽ báo lỗi 500. Dữ liệu đang có được giữ nguyên.
+
 *(Lưu ý: Nếu máy đã từng chạy migration cũ dùng khóa chính `INTEGER`, hãy reset volume trước khi chạy lại: `docker compose down -v && docker compose up -d --wait && alembic upgrade head && python -m app.seed_data`.)*
 
 ### 3. Kiểm chứng 7 bảng cốt lõi trên DBeaver (`localhost:5432` | `codementor` | `admin` / `password123`)
@@ -64,7 +66,7 @@ Mở Swagger UI tại `http://localhost:8000/docs` để xem đầy đủ **12 e
 2. `classes` (`id UUID, name, lecturer_id FK, semester`)
 3. `problems` (`id UUID, class_id FK, title, description, time_limit_ms, memory_limit_kb, plagiarism_threshold`)
 4. `test_cases` (`id UUID, problem_id FK, input_data, expected_output, is_hidden`)
-5. `submissions` (`id UUID, problem_id FK, user_id FK, language, source_code, status ENUM, runtime_ms, memory_kb, created_at`)
+5. `submissions` (`id UUID, problem_id FK, user_id FK, language, source_code, status ENUM, runtime_ms, memory_kb, created_at, test_results JSONB, compile_output`)
 6. `ast_fingerprints` (`id UUID, submission_id FK, problem_id FK, tier ENUM, hash_values_json JSONB`)
 7. `ai_feedback` (`id UUID, submission_id FK/UQ, time_complexity, space_complexity, logic_flaws JSONB, optimization_hint`)
 
@@ -100,6 +102,15 @@ python -m sandbox --demo
 python -m sandbox bai.cpp --input "3 5" --expect "8"
 ```
 Cách dùng: [`sandbox/README.md`](sandbox/README.md). Thiết kế và lý do chọn: [`docs/SANDBOX.md`](docs/SANDBOX.md).
+
+### Judge Worker
+Máy chủ API chỉ nhận bài rồi đẩy vào hàng đợi Redis, còn chấm là việc của worker. Mở thêm một cửa sổ PowerShell:
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python -m app.worker
+```
+Chưa mở worker thì bài nộp cứ nằm ở trạng thái `PENDING`, mở lên là được chấm. Số bài chấm cùng lúc đặt ở `JUDGE_CONCURRENCY` trong `.env`, mỗi bài dùng tối đa 1 CPU và 512 MB RAM. Tắt Redis, Docker hay worker giữa chừng thì chuyện gì xảy ra: xem mục 5 của [`docs/SANDBOX.md`](docs/SANDBOX.md).
 
 ---
 
