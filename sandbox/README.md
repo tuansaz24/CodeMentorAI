@@ -52,7 +52,9 @@ result = service.judge(code, "cpp", [Case("3 5\n", "8\n")], time_limit_ms=1000, 
 result.status, result.runtime_ms, result.memory_kb   # ("AC", 2, 3464)
 ```
 
-`SandboxError` nghĩa là Docker hoặc container hỏng, không phải lỗi của bài nộp. Nơi gọi phải chấm lại sau, không được ghi thành RE.
+`SandboxError` nghĩa là Docker hoặc container hỏng, không phải lỗi của bài nộp. Nơi gọi phải chấm lại sau, không được ghi thành RE. Riêng `ContainerCrashed` là container chết khi đang chấm: chấm lại vài lần vẫn vậy thì lỗi nằm ở bài nộp.
+
+Nộp bài qua web thì `backend/app/worker.py` là nơi gọi gói này.
 
 ## Quy tắc kết luận
 
