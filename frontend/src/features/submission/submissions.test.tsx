@@ -67,4 +67,20 @@ describe("Chi tiết bài nộp", () => {
     expect((screen.getByLabelText("Mã nguồn đã nộp") as HTMLTextAreaElement).readOnly).toBe(true);
     expect(screen.queryByRole("link", { name: "Sửa và nộp lại" })).toBeNull();
   });
+
+  it("giảng viên thấy bài giống nhất và mở được trang đối chiếu của đúng bài tập", async () => {
+    renderAs("lecturer", <SubmissionDetail submissionId="bai-linh" basePath="/lecturer/submissions" />);
+    const match = await screen.findByRole("region", { name: "Bài giống nhất" });
+    expect(match.textContent).toContain("một bài của lớp khác hoặc khóa trước, cấu trúc giống 96%");
+    expect(within(match).getByRole("link", { name: "Đối chiếu mã nguồn" }).getAttribute("href")).toBe("/lecturer/plagiarism?problem=two-sum");
+  });
+
+  it("sinh viên không thấy phần đó, kể cả khi máy chủ lỡ trả về", async () => {
+    localStorage.setItem("codementor.token", "mock:sv-long");
+    const plagiarism = { max_similarity: 0.9, matched_submission_id: "bai-linh", tier: "same_class" as const };
+    vi.spyOn(api, "getSubmission").mockResolvedValue({ ...(await api.getSubmission("bai-long")), plagiarism });
+    renderAs("student", <SubmissionDetail submissionId="bai-long" basePath="/student/submissions" />);
+    expect(await screen.findByRole("region", { name: "Kết quả" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Bài giống nhất" })).toBeNull();
+  });
 });
