@@ -1,13 +1,70 @@
-# Docker Sandbox — CodeMentor AI (C/C++, Java, Python)
+# Docker Sandbox — chấm bài C/C++, Java, Python
 
-Thư mục khung trên nhánh `main` — đã đồng bộ theo `Bao_cao_KLTN_CodeMentor_AI_Phan_1_va_2.docx` và `Huong_dan_2_Sau_khi_chia_nhanh_va_Phoi_hop_nhom-v3.docx`.
+Nhận mã nguồn và các test-case, trả về trạng thái `AC / WA / TLE / MLE / CE / RE` kèm thời gian và bộ nhớ của từng test. Mỗi bài nộp chạy trong một container riêng, không có mạng, chấm xong là xóa.
 
-## Phụ trách (Tuần 2 – Tuần 4)
-- **Vũ Xuân Tuấn** — nhánh riêng duy nhất: `dev/tuan` (commit theo từng tuần `week1` → `week4`).
+Phụ trách: **Vũ Xuân Tuấn**, nhánh `dev/tuan`. Thiết kế và lý do chọn: [`docs/SANDBOX.md`](../docs/SANDBOX.md).
 
-## Nguyên tắc kỹ thuật bắt buộc (`SandboxRunnerService` — §1.4 & Hình 2.10)
-- Backend `POST /api/submissions` ghi trạng thái `PENDING`, đẩy job vào Redis bằng `LPUSH` và trả ngay `202 Accepted`.
-- Judge Worker nhận job bằng `BRPOP`, nạp mã nguồn và test-case ẩn/hiện phía máy chủ.
-- Cô lập container: `--network=none`, `--pids-limit`, giới hạn `--cpus` / `--memory`, chạy user `non-root`, timeout cứng.
-- Tách riêng pha biên dịch (`compile time`: `gcc/g++`, `javac`) và pha chạy (`run time`: binary, JVM `java`, `python3`) để tránh báo TLE/MLE giả đối với Java.
-- Trả 7 trạng thái `PENDING / AC / WA / TLE / MLE / CE / RE`, đo `runtime_ms` và `memory_kb`, xóa container ngay sau mỗi lượt chấm.
+## Chạy thử
+
+Đứng ở thư mục gốc của kho:
+
+```powershell
+# Dựng 3 image, chỉ cần làm một lần (và làm lại khi harness.c hoặc Dockerfile thay đổi)
+docker compose --profile sandbox build
+
+# Chấm 24 bài mẫu trong samples/
+python -m sandbox --demo
+
+# Chấm một tệp với một test, dữ liệu gõ thẳng hoặc đọc từ tệp
+python -m sandbox bai.cpp --input "3 5" --expect "8"
+python -m sandbox bai.py --input "@vao.txt" --expect "@ra.txt" --time 2000 --memory 131072
+
+# Kiểm thử. Máy chưa bật Docker thì phần chấm thật được bỏ qua.
+python -m pytest sandbox/tests
+```
+
+Gói này chỉ dùng thư viện chuẩn của Python (chạy kiểm thử thì cần thêm `pytest`).
+
+**Docker cài trong WSL, không có Docker Desktop:** Python chạy trên Windows cần biết cách gọi sang WSL. Đặt trong `.env`:
+
+```
+SANDBOX_DOCKER="wsl -d Ubuntu -u root -e docker"
+```
+
+## Các tệp
+
+| Tệp | Việc |
+|---|---|
+| `Dockerfile` | Ba image: `cpp` (gcc, g++), `java` (OpenJDK 21), `python` (Python 3.13) |
+| `harness/harness.c` | Chương trình trông coi trong container: chạy từng lệnh, đo, chặn, dọn dẹp |
+| `container.py` | Khởi động container với đủ cờ cô lập, nói chuyện với `harness` |
+| `languages.py` | Lệnh biên dịch và lệnh chạy của từng ngôn ngữ, tìm lớp chứa `main` của Java |
+| `runner.py` | `SandboxRunnerService`: biên dịch, chạy test-case, kết luận trạng thái |
+| `samples/` | 24 bài mẫu, tên tệp là trạng thái mong đợi |
+
+## Dùng trong mã Python
+
+```python
+from sandbox import Case, SandboxError, SandboxRunnerService
+
+service = SandboxRunnerService()
+result = service.judge(code, "cpp", [Case("3 5\n", "8\n")], time_limit_ms=1000, memory_limit_kb=65536)
+result.status, result.runtime_ms, result.memory_kb   # ("AC", 2, 3464)
+```
+
+`SandboxError` nghĩa là Docker hoặc container hỏng, không phải lỗi của bài nộp. Nơi gọi phải chấm lại sau, không được ghi thành RE.
+
+## Quy tắc kết luận
+
+| Trạng thái | Khi nào |
+|---|---|
+| `CE` | Trình biên dịch báo lỗi. Với Python là lỗi cú pháp. |
+| `MLE` | Bộ nhớ vượt giới hạn của bài, hoặc chương trình chết vì xin bộ nhớ không được (`std::bad_alloc`, `OutOfMemoryError`, `MemoryError`). |
+| `TLE` | Thời gian CPU vượt giới hạn của bài, hoặc quá lâu theo đồng hồ mà chưa kết thúc. |
+| `RE` | Bị dừng vì tín hiệu (chia cho 0, truy cập sai vùng nhớ...) hoặc kết thúc với mã khác 0. |
+| `WA` | Chạy xong bình thường nhưng in ra khác đáp án. |
+| `AC` | Khớp đáp án. Khoảng trắng cuối dòng và dòng trống ở cuối được bỏ qua. |
+
+Mọi test đều được chạy. Trạng thái của cả bài là lỗi của test sai đầu tiên; `runtime_ms` và `memory_kb` của cả bài là số lớn nhất trong các test.
+
+Thư viện có sẵn chỉ gồm thư viện chuẩn của từng ngôn ngữ, ví dụ Python không có `numpy`.
