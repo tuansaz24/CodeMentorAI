@@ -43,7 +43,7 @@ Hàm `main`, đoạn đọc dữ liệu, câu lệnh in và vòng lặp chỉ đ
 
 Hai bài có chung một đoạn từ `w + k - 1` token trở lên thì chắc chắn chung ít nhất một dấu vân tay. Tính chất này được kiểm bằng test ngẫu nhiên, và thuật toán được đối chiếu với ví dụ số trong bài báo gốc.
 
-Chọn tạm `k = 5`, `w = 4`, bỏ qua bài dưới 20 token; sẽ đo và chỉnh lại ở tuần 4.
+Đang dùng `k = 5`, `w = 4`, bỏ qua bài dưới 20 token, ngưỡng cảnh báo nên đặt 50%. Số liệu và lý do chọn ở [`EVALUATION.md`](EVALUATION.md).
 
 ### 1.5. Kho đối chiếu 3 tầng
 
@@ -139,9 +139,10 @@ Bảy bảng của báo cáo không có bảng cấu hình nên phần này nằ
 pip install -r analysis_engine/requirements.txt -r backend/requirements.txt
 python -m pytest analysis_engine/tests
 python -m analysis_engine bai_a.py bai_b.py
+python -m analysis_engine.evaluation
 ```
 
-Lệnh cuối in chuỗi token, độ giống và các dòng trùng của hai tệp.
+Lệnh thứ ba in chuỗi token, độ giống và các dòng trùng của hai tệp. Lệnh cuối đo Precision, Recall trên bộ bài mẫu.
 
 ## Tài liệu tham khảo
 
