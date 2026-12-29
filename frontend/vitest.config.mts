@@ -11,5 +11,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     restoreMocks: true,
+    // Test giao diện chạy trên dữ liệu mẫu; lớp gọi API thật có test riêng (src/lib/api/http.test.ts).
+    env: { NEXT_PUBLIC_USE_MOCK: "true" },
   },
 });
