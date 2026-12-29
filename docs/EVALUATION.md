@@ -84,6 +84,15 @@ Cột cuối nhân tỉ lệ báo nhầm với 780 cặp, là số cặp của m
 
 Đổi tên biến không che được gì. Chỉ cần thêm vài biến trung gian là độ giống đã xuống quanh 50%, vì chương trình nhập môn rất ngắn mà mỗi token bị sửa làm đổi tới `k` đoạn băm. Hai cặp độc lập giống nhau nhất (62% và 59%) đều dùng cùng một thuật toán chuẩn, là nhân ma trận ba vòng lặp và phân tích thừa số bằng phép chia dần.
 
+### Thời gian quét
+
+Một lớp 100 sinh viên, mỗi bài khoảng 30 dòng Python, đối chiếu thêm với 300 bài của ba lớp khóa trước. Đo trên máy cá nhân RAM 8 GB, PostgreSQL 16:
+
+| Lần quét | Thời gian |
+|---|---|
+| Lần đầu, chưa có dấu vân tay | 1,2 giây |
+| Các lần sau, đọc lại dấu vân tay đã lưu | 0,5 giây |
+
 ## Hạn chế
 
 - Bộ dữ liệu được soạn riêng cho đề tài với sự hỗ trợ của AI, không phải bài của sinh viên thật, và chỉ có 8 bài tập nên khoảng tin cậy còn rộng. Bài của sinh viên thật có thể giống nhau nhiều hơn các bài độc lập ở đây.

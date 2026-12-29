@@ -1,8 +1,12 @@
+import json
+
 import pytest
 
+from analysis_engine.evaluation.dataset import load_own
 from analysis_engine.languages import GRAMMARS
 from analysis_engine.plagiarism import ASTPlagiarismService, Entry
 from analysis_engine.tests.samples import PRIME, SUM_LIST, TINH_TONG
+from analysis_engine.winnowing import Fingerprint
 
 RENAMED = PRIME["python"].replace("la_nguyen_to", "check").replace("i ", "uoc ").replace("import sys\n", "# của tôi\n")
 OTHER = """\
@@ -105,3 +109,11 @@ def test_dung_lai_dau_van_tay_da_luu_den_khi_doi_tham_so():
     assert reused.saved == {}
     ASTPlagiarismService(reused, k_gram=7).scan_3_tiers("bai")
     assert set(reused.saved) == {"a", "b"}
+
+
+def test_dau_van_tay_cua_moi_bai_mau_luu_roi_doc_lai_van_nhu_cu():
+    """Bài thật có những ký hiệu mà test viết tay dễ bỏ sót, như toán tử "not in" của Python."""
+    service = ASTPlagiarismService()
+    for program in {program for case in load_own() for program in (case.a, case.b)}:
+        original = service.fingerprint(program.source, program.language)
+        assert Fingerprint.from_json(json.loads(json.dumps(original.to_json()))) == original, program

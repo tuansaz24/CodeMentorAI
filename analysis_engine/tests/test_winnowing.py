@@ -1,3 +1,4 @@
+import json
 import random
 
 import pytest
@@ -67,7 +68,7 @@ def test_khong_co_gi_chung_thi_khong_to():
     assert fingerprint("a b c d").matched_lines(fingerprint("x y z t")) == []
 
 
-@pytest.mark.parametrize("text", ["", "a b c d e a b c"])
-def test_luu_va_doc_lai_json(text):
-    original = fingerprint(text)
-    assert Fingerprint.from_json(original.to_json()) == original
+@pytest.mark.parametrize("tokens", [[], [*"abcdeabc"], ["IF", "ID", "not in", "ID", "is not", "NULL"]])
+def test_luu_va_doc_lai_json(tokens):
+    original = Fingerprint.build(tokens, list(range(1, len(tokens) + 1)), k=3, w=2)
+    assert Fingerprint.from_json(json.loads(json.dumps(original.to_json()))) == original

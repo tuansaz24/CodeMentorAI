@@ -67,7 +67,7 @@ class Fingerprint:
     def to_json(self) -> dict[str, Any]:
         return {
             "k": self.k,
-            "tokens": " ".join(self.tokens),
+            "tokens": self.tokens,
             "lines": self.lines,
             "hashes": {str(value): positions for value, positions in self.positions.items()},
         }
@@ -75,7 +75,7 @@ class Fingerprint:
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> "Fingerprint":
         positions = {int(value): list(found) for value, found in data["hashes"].items()}
-        return cls(data["k"], data["tokens"].split(), list(data["lines"]), positions)
+        return cls(data["k"], list(data["tokens"]), list(data["lines"]), positions)
 
 
 def _aligned_tokens(a: Fingerprint, b: Fingerprint) -> Iterator[tuple[int, int]]:

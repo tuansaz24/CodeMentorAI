@@ -184,8 +184,9 @@ def test_trung_ho_ten_thi_kem_tai_khoan(client, as_user, add_submission, student
 
 
 def test_dau_van_tay_duoc_luu_va_dung_lai(client, as_user, add_submission, student, problem, db, monkeypatch):
-    add_submission(student("sv1"), problem, HASH_MAP)
-    add_submission(student("sv2"), problem, BRUTE_FORCE)
+    source = HASH_MAP.replace(" in seen", " not in seen")  # toán tử có dấu cách từng làm lệch số dòng khi đọc lại
+    add_submission(student("sv1"), problem, source)
+    add_submission(student("sv2"), problem, "# bài chép\n" + source)
     first, _ = scan(client, as_user("lecturer"), problem)
     rows = db.scalars(select(ASTFingerprint)).all()
     assert [row.tier for row in rows] == ["same_class", "same_class"]
