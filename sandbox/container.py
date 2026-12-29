@@ -7,7 +7,7 @@ import uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 SANDBOX_USER = "10001:10001"
 WORK_MOUNT = "/work:rw,exec,nosuid,nodev,size=64m,uid=10001,gid=10001,mode=700"
 
@@ -22,7 +22,7 @@ class SandboxError(RuntimeError):
 
 
 class ContainerCrashed(SandboxError):
-    """Container đã khởi động xong rồi mới chết hoặc không trả lời nữa, nên có thể là do chính bài nộp."""
+    """Container chết hoặc không trả lời nữa sau khi đã bắt đầu làm việc với bài nộp, nên có thể là do chính bài đó."""
 
 
 @dataclass(frozen=True)
@@ -33,6 +33,14 @@ class ContainerLimits:
     memory_mb: int = 512
     timeout_ms: int = 10_000
     pids_limit: int = 64
+
+
+@dataclass(frozen=True)
+class Machine:
+    """Phần cứng mà Docker dùng được. Với Docker Desktop thì đây là phần đã chia cho máy ảo, nhỏ hơn máy thật."""
+
+    cpus: int
+    memory_mb: int
 
 
 @dataclass(frozen=True)
@@ -69,6 +77,8 @@ class DockerClient:
             "--pull", "never",
             "--network", "none",
             "--ipc", "none",
+            # Bộ nhớ chia sẻ System V vốn còn lại sau khi tiến trình chết, và sẽ ăn vào phần của test sau.
+            "--sysctl", "kernel.shm_rmid_forced=1",
             "--cpus", str(limits.cpus),
             "--memory", memory,
             "--memory-swap", memory,
@@ -106,6 +116,13 @@ class DockerClient:
             raise SandboxError(f"Docker chưa chạy: {_readable(result.stderr)}")
         return sorted(images - set(result.stdout.split()))
 
+    def machine(self) -> Machine:
+        result = self.call("info", "--format", "{{.NCPU}} {{.MemTotal}}")
+        if result.returncode != 0:
+            raise SandboxError(f"Docker chưa chạy: {_readable(result.stderr)}")
+        cpus, memory = result.stdout.split()
+        return Machine(int(cpus), int(memory) // 2**20)
+
 
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -120,8 +137,9 @@ class Container:
 
     def __init__(self, docker: DockerClient, image: str, limits: ContainerLimits) -> None:
         self.name = f"codementor-{uuid.uuid4().hex[:16]}"
+        self.limits = limits
         self._docker = docker
-        self._ready = False
+        self._used = False
         try:
             self._process = subprocess.Popen(
                 docker.run_command(self.name, image, limits),
@@ -139,11 +157,14 @@ class Container:
                 ready = self._read_line()
             if ready != f"READY {PROTOCOL_VERSION}":
                 raise SandboxError(f"Image {image} không khớp phiên bản, cần dựng lại (nhận được {ready!r})")
-            self._ready = True
         except BaseException:
             self.kill()
             self._close_pipes()
             raise
+
+    @property
+    def alive(self) -> bool:
+        return self._process.poll() is None
 
     def put(self, path: str, content: bytes) -> None:
         self._send(f"FILE {path} {len(content)}\n".encode() + content)
@@ -163,6 +184,7 @@ class Container:
     ) -> Outcome:
         numbers = (cpu_ms, wall_ms, memory_kb, stack_kb, stdout_limit, stderr_limit, len(stdin), len(command))
         header = " ".join(("EXEC", cwd, *map(str, numbers)))
+        self._used = True
         with self._deadline(wall_ms / 1000 + REPLY_GRACE_S):
             self._send("\n".join((header, *command, "")).encode() + stdin)
             reply = self._read_line().split()
@@ -245,5 +267,5 @@ class Container:
         except subprocess.TimeoutExpired:
             self.kill()
         reason = _readable(self._process.stderr.read().decode("utf-8", "replace"))
-        error = ContainerCrashed if self._ready else SandboxError
+        error = ContainerCrashed if self._used else SandboxError
         return error(f"Container dừng đột ngột: {reason or 'không rõ lý do'}")

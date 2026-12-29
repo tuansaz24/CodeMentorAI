@@ -41,7 +41,7 @@ def cheap_bcrypt(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(scope="session")
 def external_engine():
     """Engine tới CSDL kiểm thử thật (nếu có TEST_DB_URL): dựng bảng một lần cho cả lượt chạy."""
-    from app.database import Base
+    from app.models import Base
 
     url = os.getenv("TEST_DB_URL")
     if not url:
@@ -59,7 +59,7 @@ def external_engine():
 
 @pytest.fixture()
 def engine(external_engine):
-    from app.database import Base
+    from app.models import Base
 
     if external_engine is not None:
         tables = ", ".join(t.name for t in Base.metadata.sorted_tables)

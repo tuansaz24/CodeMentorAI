@@ -4,7 +4,7 @@ import pytest
 
 from sandbox.container import ContainerLimits, Outcome, SandboxError
 from sandbox.languages import LANGUAGES
-from sandbox.runner import TOTAL_RUN_MS, Case, CaseResult, SandboxRunnerService, grade, same_output, summarize, verdict
+from sandbox.runner import RESERVED_KB, TOTAL_RUN_MS, Case, CaseResult, SandboxRunnerService, grade, same_output, summarize, verdict
 
 CLEAN = Outcome("exit", 0, 0, cpu_ms=10, wall_ms=12, memory_kb=2000, stdout=b"8\n", stdout_size=2, stderr=b"")
 
@@ -59,7 +59,7 @@ def test_java_gets_extra_memory_for_the_virtual_machine() -> None:
     outcome = replace(CLEAN, memory_kb=65536 + 40_000)
     assert judge(outcome, "java") == "AC"
     assert judge(outcome, "cpp") == "MLE"
-    assert judge(replace(outcome, memory_kb=65536 * 2 + 1), "java") == "MLE"
+    assert judge(replace(outcome, memory_kb=65536 * 3 + 1), "java") == "MLE"
 
 
 def test_out_of_memory_text_only_matters_when_the_program_failed() -> None:
@@ -107,6 +107,7 @@ class FakeContainer:
 
     def __init__(self, outcomes: list) -> None:
         self.name = "gia"
+        self.limits = ContainerLimits()
         self.outcomes = outcomes
         self.calls: list[dict] = []
         self.files: dict[str, bytes] = {}
@@ -132,6 +133,7 @@ class FakeDocker:
 
     def start(self, image: str, limits: ContainerLimits) -> FakeContainer:
         self.image = image
+        self.container.limits = limits
         return self.container
 
 
@@ -166,6 +168,21 @@ def test_wall_clock_is_looser_than_cpu_but_never_beyond_the_container_limit() ->
     limits = ContainerLimits(timeout_ms=800)
     SandboxRunnerService(limits, docker).judge("", "c", [Case("", "8")], 1000, 65536)
     assert (docker.container.calls[1]["cpu_ms"], docker.container.calls[1]["wall_ms"]) == (800, 800)
+
+
+@pytest.mark.parametrize(("language", "available_mb"), [("cpp", 512 - 32), ("java", 512 - 32 - 128)])
+def test_problem_limits_larger_than_the_container_are_lowered_and_reported_as_such(language, available_mb) -> None:
+    too_big, too_slow = replace(CLEAN, reason="memory"), replace(CLEAN, reason="cpu")
+    docker = FakeDocker(CLEAN, too_big, too_slow)
+    result = SandboxRunnerService(ContainerLimits(memory_mb=512, timeout_ms=3000), docker).judge(
+        "", language, [Case("", "8")] * 2, time_limit_ms=60_000, memory_limit_kb=2 * 1024 * 1024
+    )
+
+    run = docker.container.calls[1]
+    assert (run["cpu_ms"], run["wall_ms"]) == (3000, 3000)
+    assert run["memory_kb"] == 512 * 1024 - RESERVED_KB
+    assert f"Vượt giới hạn bộ nhớ {available_mb} MB" in result.cases[0].output
+    assert "Vượt giới hạn thời gian 3000 ms" in result.cases[1].output
 
 
 def test_tests_beyond_the_total_budget_are_not_run() -> None:

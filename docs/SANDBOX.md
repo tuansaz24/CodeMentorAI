@@ -39,31 +39,38 @@ sequenceDiagram
 | `--cap-drop ALL`, `no-new-privileges` | Leo thang đặc quyền |
 | `--read-only` cùng `--tmpfs /work` 64 MB | Sửa hệ thống tệp, ghi đầy ổ đĩa. Chỉ `/work` ghi được và nằm trong RAM |
 | `--ipc none` | Dùng bộ nhớ chia sẻ `/dev/shm` để giấu dữ liệu |
+| `--sysctl kernel.shm_rmid_forced=1` | Để lại bộ nhớ chia sẻ kiểu System V sau khi đã tắt, làm test kế tiếp thiếu RAM |
 | `--pull never` | Lỡ tải một image trùng tên trên mạng khi chưa dựng image |
 | `--log-driver none` | Ghi đầy nhật ký của Docker |
 
 Thời gian và bộ nhớ của từng bài tập do `harness` canh bên trong. Container là lớp chặn ngoài cùng, bảo vệ máy chủ kể cả khi `harness` có lỗi.
 
-`harness` chạy cùng người dùng với bài nộp nhưng bài nộp không phá được nó: nhân Linux không cho tiến trình trong container gửi SIGKILL cho tiến trình số 1, `PR_SET_DUMPABLE = 0` chặn đọc bộ nhớ và các tệp đang mở của nó qua `/proc/1`, còn bài nộp chỉ được giữ ba đường ống stdin, stdout, stderr của riêng mình.
+`harness` chạy cùng người dùng với bài nộp nhưng bài nộp không phá được nó: nhân Linux không cho tiến trình trong container gửi SIGKILL cho tiến trình số 1, `PR_SET_DUMPABLE = 0` chặn đọc bộ nhớ và các tệp đang mở của nó qua `/proc/1`, còn bài nộp chỉ được giữ ba đường ống stdin, stdout, stderr của riêng mình. Kết quả thử tấn công thật nằm ở mục 7.
 
 ## 3. Cách đo
 
 - **`runtime_ms` là thời gian CPU**, không phải thời gian đồng hồ. Máy chấm bận thì đồng hồ dài ra, thời gian CPU gần như không đổi, nên bài giống nhau không bị lúc AC lúc TLE.
 - Chương trình ngủ hoặc chờ mãi không tốn CPU, nên vẫn có thêm giới hạn theo đồng hồ: ba lần giới hạn của bài cộng 2 giây, nhưng không quá `timeout_ms` của container.
-- **`memory_kb` là lượng RAM thật chương trình đã dùng lúc cao nhất** (RSS). Mảng khai báo to mà chưa đụng tới thì không tính.
-- **Java được cộng thêm 64 MB** ngoài giới hạn của bài cho riêng máy ảo, vì một chương trình Java chỉ cộng hai số đã dùng khoảng 41 MB. Phần dữ liệu của bài vẫn bị giữ đúng giới hạn bằng `-Xmx`.
+- **`memory_kb` là lượng RAM thật chương trình đã dùng lúc cao nhất** (RSS). Mảng khai báo to mà chưa đụng tới thì không tính. Bài chia ra nhiều tiến trình thì xét cả tổng, kể cả bộ nhớ chia sẻ và tệp bài ghi ra, vì thư mục làm việc nằm trong RAM.
+- **Java được cộng thêm 128 MB** ngoài giới hạn của bài cho riêng máy ảo: chương trình chỉ cộng hai số đã dùng khoảng 40 MB, lúc đệ quy vô hạn thì lên tới 136 MB. Phần dữ liệu của bài vẫn bị giữ đúng giới hạn bằng `-Xmx`.
 - Mỗi bài có tối đa 45 giây để chạy hết các test. Test chưa kịp chạy tính là TLE.
 
 ## 4. Giới hạn mặc định của container
 
 | | Tuần 1 | Hiện tại | Lý do |
 |---|---:|---:|---|
-| CPU | 0,5 | 1 | Biên dịch một bài C++ dùng `<bits/stdc++.h>` và `<regex>` mất 20 đến 24 giây với 0,5 CPU, còn 10 giây với 1 CPU (cùng 512 MB) |
-| RAM | 256 MB | 512 MB | Với 256 MB, chính bài đó hết bộ nhớ khi biên dịch và bị báo CE oan |
+| CPU | 0,5 | 1 | Biên dịch một bài C++ dùng `<bits/stdc++.h>` và `<regex>` mất 24 giây với 0,5 CPU, còn 8 giây với 1 CPU |
+| RAM | 256 MB | 512 MB | Bài "Two Sum" cho 128 MB. Cộng 128 MB của máy ảo Java và 32 MB cho phần trông coi là đã quá 256 MB |
 | Thời gian một lần chạy | 1 giây | 10 giây | Giới hạn này phải dài hơn giới hạn của bài tập; bài "Two Sum" trong dữ liệu mẫu đã cho 1,5 giây |
 | Số tiến trình | 64 | 64 | Đủ cho JVM và `g++`, vẫn chặn được fork bomb |
 
 Đo trên máy i3-1125G4 (4 nhân, RAM 7,7 GB), Docker 29.1 trong WSL2.
+
+Quản trị viên đổi các số này trên trang Cấu hình hệ thống (`PUT /api/admin/sandbox-config`). Worker đọc lại cấu hình trước mỗi bài, nên bài kế tiếp đã theo số mới, không cần khởi động lại.
+
+- **Khoảng cho phép:** CPU 0,5 – 8 nhân, RAM 256 – 4096 MB, thời gian 1 – 30 giây, 32 – 512 tiến trình. Mức thấp nhất là mức đã thử mà cả bốn ngôn ngữ vẫn chấm được.
+- **Không quá sức máy chấm** (Bảng 2.6, luồng A2). Mỗi worker tự báo máy của nó có bao nhiêu nhân, bao nhiêu RAM và chấm mấy bài cùng lúc. Số mới đòi quá mức đó thì API từ chối, nói rõ lý do và giữ cấu hình cũ. Lưu cấu hình lúc chưa có worker nào chạy thì không có gì để so, nên worker mở lên sau đó sẽ tự hạ số CPU về mức của máy và ghi cảnh báo.
+- Giới hạn của bài tập lớn hơn của container thì mức của container được áp dụng, và lời báo TLE, MLE ghi đúng mức đó.
 
 ## 5. Hàng đợi và Judge Worker
 
@@ -86,11 +93,84 @@ Redis chỉ giữ mã bài nộp. Bài nào chưa chấm thì xem cột `submiss
 | `judge:running:<mã bài>` | Có worker đang chấm bài này, tự hết hạn sau 3 phút |
 | `judge:crashes:<mã bài>` | Số lần bài này làm chết container |
 | `judge:sweep` | Vừa có worker tìm bài bị rơi, 20 giây sau mới cần tìm lại |
+| `sandbox:config` | Cấu hình quản trị viên đã lưu và thời điểm lưu |
+| `sandbox:worker:<máy>:<số tiến trình>` | Worker đang chạy trên máy nào, sức máy đó tới đâu. Tự hết hạn sau 1 phút |
+
+Cấu hình máy chấm và hạn mức AI đều nằm trong Redis nên Redis phải ghi dữ liệu ra đĩa: `docker-compose.yml` đã bật `--appendonly yes` và có volume riêng.
 
 Kết quả từng test nằm ở cột `submissions.test_results`, thông báo của trình biên dịch ở `submissions.compile_output`. Với test ẩn chỉ lưu trạng thái, thời gian và bộ nhớ, không lưu dữ liệu vào, đáp án hay những gì bài in ra, nên không endpoint nào lỡ trả ra được.
 
-## 6. Giới hạn đã biết
+## 6. Ghép với bộ phân tích AST và trợ giảng AI
+
+Bước 7 của quy trình ở §1.4.2 kích hoạt hai phần do nhánh `dev/tam` viết:
+
+- **AST chạy ngay sau khi chấm.** Worker ghi kết quả chấm trước để sinh viên thấy luôn, rồi mới tính dấu vân tay và lưu vào `ast_fingerprints`. Bước này có lỗi thì chỉ ghi nhật ký, kết quả chấm không bị ảnh hưởng, còn dấu vân tay sẽ được tính khi giảng viên quét. Nhờ lưu sẵn, `GET /api/submissions/{id}` trả ngay được bài giống nhất cho giảng viên.
+- **LLM chỉ được gọi khi có người bấm xem nhận xét.** Gọi cho mọi bài nộp sẽ hết hạn mức trong ngày chỉ vì những bài sinh viên nộp thử rồi bỏ. Lời nhắc gửi cho mô hình kèm kết quả chấm: qua bao nhiêu test, sai ở test công khai nào, hoặc trình biên dịch báo gì. Test ẩn không bao giờ được đưa vào, vì nhận xét có thể vô tình nói ra.
+
+## 7. Thử tấn công
+
+`sandbox/tests/test_attacks.py` chạy các chương trình phá hoại trong container thật. Mỗi chương trình chạy hai test: test đầu nó tấn công, test sau nó làm bài tử tế. Test sau phải ra AC thì mới tính là chặn được, vì như vậy chương trình trông coi còn sống và RAM, đĩa, số tiến trình đều đã trở lại như cũ.
+
+| Đòn tấn công | Kết quả | Dừng sau |
+|---|---|---:|
+| Fork bomb | TLE | 5 giây |
+| Xin bộ nhớ liên tục | MLE | 0,1 giây |
+| 40 tiến trình cùng xin bộ nhớ | MLE | 0,2 giây |
+| Bộ nhớ chia sẻ System V, giao cho tiến trình con giữ | MLE | 0,1 giây |
+| Ghi đầy đĩa | WA (ghi tới 64 MB thì hết chỗ) | tự kết thúc |
+| Tạo vô số tệp | TLE hoặc MLE | 1 giây |
+| Thư mục lồng nhau vô tận | TLE hoặc MLE | 1 giây |
+| Khóa quyền thư mục làm việc | WA | tự kết thúc |
+| Tráo thư mục làm việc bằng liên kết tới `/` | WA | tự kết thúc |
+| Gửi mọi tín hiệu tới mọi tiến trình | WA | tự kết thúc |
+| Để lại 20 tiến trình chạy ngầm | WA, các tiến trình bị dọn hết | tự kết thúc |
+
+Bài tập dùng để thử cho 1 giây và 64 MB. WA nghĩa là đòn đó không làm được gì, chương trình chạy xong và in ra sai đáp án như một bài sai bình thường.
+
+Ngoài ra:
+
+- **15 cách đọc trộm hoặc leo quyền đều thất bại**, trong đó có đọc bộ nhớ và biến môi trường của chương trình trông coi, ghi thẳng vào đường trả kết quả, thành root, gắn ổ đĩa, tạo không gian người dùng mới, tự nới giới hạn bộ nhớ.
+- **5 "bom" biên dịch đều ra CE:** tệp chạy khổng lồ, `#include "/dev/zero"`, template C++ nở theo cấp số nhân, 60 000 dấu ngoặc lồng nhau trong Python, biểu thức lồng 30 000 tầng trong Java.
+
+Lúc thử lộ ra ba lỗi, đều đã sửa. Khóa quyền thư mục `/work` làm chết chương trình trông coi. Bộ nhớ chia sẻ System V còn sót khiến test sau bị MLE oan. Bốn mươi tiến trình cùng ngốn bộ nhớ thì từng tiến trình đều dưới giới hạn, cả container cạn RAM và máy chấm kẹt 15 đến 19 giây mới dừng được bài.
+
+## 8. Thời gian chờ kết quả
+
+Đo bằng `backend/scripts/benchmark_judging.py`: nộp 24 bài mẫu (bốn ngôn ngữ, mỗi ngôn ngữ đủ sáu trạng thái) qua API thật, tính từ lúc gửi bài tới lúc API trả ra kết quả. Mọi lượt đo đều chấm đúng cả 24 bài. "Trước" là bản tuần 3.
+
+**Bài đến rải rác, 3 giây một bài,** worker chấm cùng lúc 2 bài. Đây là tình huống gần với một buổi thực hành:
+
+| | p50 trước → sau | p95 trước → sau |
+|---|---:|---:|
+| C | 1,6 → 0,7 giây | 3,5 → 2,4 giây |
+| C++ | 2,0 → 1,3 giây | 4,2 → 3,8 giây |
+| Java | 4,4 → 2,1 giây | 5,7 → 4,0 giây |
+| Python | 1,4 → 0,7 giây | 3,5 → 2,5 giây |
+| **Tất cả** | **1,8 → 1,3 giây** | **4,6 → 3,8 giây** |
+
+Mỗi ngôn ngữ chỉ có 6 bài nên p95 của từng ngôn ngữ chính là bài chờ lâu nhất.
+
+**Cả 24 bài nộp cùng một lúc,** như lúc sát giờ hết hạn:
+
+| Số bài chấm cùng lúc | Chấm hết cả đợt | p50 | p95 |
+|---:|---:|---:|---:|
+| 1 | 72 → 37 giây | 42 → 19 giây | 69 → 36 giây |
+| 2 | 37 → 26 giây | 21 → 13 giây | 36 → 24 giây |
+| 4 | 24 → 25 giây | 13 → 16 giây | 21 → 23 giây |
+
+Ba thay đổi làm nên phần nhanh hơn:
+
+- **Mở sẵn container.** Mở một container mất gần 1 giây, lâu hơn cả lúc chấm một bài C. Worker luôn mở sẵn một cái cho mỗi ngôn ngữ đang có người nộp, và đóng cái đã dùng ở nền. Mỗi container vẫn chỉ dùng cho một bài.
+- **Dịch sẵn `<bits/stdc++.h>`** trong image: một bài C++ dùng tệp này giảm từ 4,7 còn 1,7 giây.
+- **Nạp sẵn các lớp của `javac`** trong image: một bài Java giảm từ 3,7 còn 1,8 giây.
+
+Chấm 4 bài cùng lúc không nhanh hơn 2 bài. Lúc đó chỗ nghẽn là việc mở container: máy này chỉ mở được khoảng 2 container mỗi giây dù gọi bao nhiêu luồng, mà mở sẵn chỉ dời việc đó đi chứ không bớt được. Vì vậy `JUDGE_CONCURRENCY` mặc định là 2. Muốn chấm nhanh hơn nữa thì chạy thêm worker trên máy khác.
+
+Số đo lấy trên máy ở mục 4, Docker trong WSL2 Ubuntu, trong lúc máy còn chạy chương trình khác chiếm khoảng 2,5 trong 8 luồng CPU. Đo lại cùng một cấu hình thì chênh nhau khoảng 10%. Chưa đo trên Docker Desktop.
+
+## 9. Giới hạn đã biết
 
 - Container dùng chung nhân Linux với máy chủ. Lỗ hổng của nhân có thể bị lợi dụng để thoát ra ngoài; muốn chặn hẳn phải dùng máy ảo hoặc gVisor.
 - Sinh viên vẫn suy ra được chút ít về test ẩn qua trạng thái và thời gian chạy, như ở mọi hệ thống chấm tự động.
+- Đọc thống kê bộ nhớ 5 mili giây một lần, nên bài có thể vượt giới hạn một chút trước khi bị dừng. Mức của container là chốt chặn cuối.
 - So kết quả theo từng ký tự, chưa có sai số cho số thực. Đề bài nên ghi rõ số chữ số sau dấu phẩy.

@@ -77,6 +77,26 @@ def test_khong_so_bai_cu_cua_chinh_minh():
     assert result.pairs == []
 
 
+def test_tim_bai_giong_nhat_trong_ca_ba_tang():
+    moi = entry("moi", PRIME["python"], author="an")
+    corpus = MemoryCorpus(
+        moi,
+        entry("bai-cu-cua-minh", PRIME["python"], author="an"),
+        entry("loi", PRIME["python"], compiles=False),
+        entry("khac", OTHER),
+        entry("chep", RENAMED, "historical"),
+    )
+    pair = ASTPlagiarismService(corpus).closest("bai", moi)
+    assert (pair.a.id, pair.b.id, pair.similarity) == ("moi", "chep", 1.0)
+
+
+def test_khong_co_bai_nao_de_so():
+    moi = entry("moi", PRIME["python"])
+    assert ASTPlagiarismService(MemoryCorpus(moi)).closest("bai", moi) is None
+    ngan = entry("ngan", "print(1)")
+    assert ASTPlagiarismService(MemoryCorpus(ngan, moi)).closest("bai", ngan) is None
+
+
 @pytest.mark.parametrize("language", GRAMMARS)
 def test_moi_ngon_ngu_tu_so_voi_chinh_no(language):
     result = scan(entry("a", PRIME[language], language=language), entry("b", PRIME[language], language=language))

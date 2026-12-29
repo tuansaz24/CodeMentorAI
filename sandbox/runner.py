@@ -4,11 +4,14 @@ from dataclasses import dataclass
 
 from sandbox.container import Container, ContainerLimits, DockerClient, Outcome
 from sandbox.languages import LANGUAGES, RUN_DIR, SRC_DIR, Language, Program, prepare
+from sandbox.pool import ContainerPool
 
 # Giao diện ngừng chờ sau 90 giây, nên biên dịch và chạy hết các test phải xong trước đó.
 COMPILE_TIMEOUT_MS = 30_000
 TOTAL_RUN_MS = 45_000
 MAX_STACK_KB = 64 * 1024
+# Phần bộ nhớ của container dành cho chương trình trông coi, dữ liệu vào và tệp đã biên dịch.
+RESERVED_KB = 32 * 1024
 
 # Chương trình được in dư chừng này so với đáp án; quá nữa thì phần sau bị bỏ và bài chắc chắn sai.
 EXTRA_OUTPUT_BYTES = 64 * 1024
@@ -68,9 +71,15 @@ class SandboxRunnerService:
 
     network_mode = "none"
 
-    def __init__(self, limits: ContainerLimits | None = None, docker_client: DockerClient | None = None) -> None:
-        self.limits = limits or ContainerLimits()
+    def __init__(
+        self,
+        limits: ContainerLimits | None = None,
+        docker_client: DockerClient | None = None,
+        spare_containers: int = 0,
+    ) -> None:
+        self.limits = limits or ContainerLimits()  # đổi được bất cứ lúc nào, có hiệu lực từ bài kế tiếp
         self.docker_client = docker_client or DockerClient()
+        self._pool = ContainerPool(self.docker_client, spare_containers) if spare_containers else None
         self._containers: dict[str, Container] = {}
 
     def judge(
@@ -86,7 +95,7 @@ class SandboxRunnerService:
 
     def compile(self, code: str, language: str) -> CompileResult:
         program = prepare(code, language)
-        container = self.docker_client.start(program.language.image, self.limits)
+        container = (self._pool or self.docker_client).start(program.language.image, self.limits)
         self._containers[container.name] = container
         try:
             container.put(f"{SRC_DIR}/{program.source_name}", code.encode("utf-8", "replace"))
@@ -95,7 +104,7 @@ class SandboxRunnerService:
                 cwd=SRC_DIR,
                 cpu_ms=COMPILE_TIMEOUT_MS,
                 wall_ms=COMPILE_TIMEOUT_MS,
-                memory_kb=self.limits.memory_mb * 1024,
+                memory_kb=container.limits.memory_mb * 1024,
                 stack_kb=MAX_STACK_KB,
             )
         except BaseException:
@@ -109,10 +118,14 @@ class SandboxRunnerService:
     ) -> JudgeResult:
         container = self._containers[compiled.container_id]
         language = compiled.program.language
+        # Bài tập được đặt giới hạn rộng hơn container thì container vẫn là mức trần, và lời báo ghi đúng mức đó.
+        time_limit_ms = min(time_limit_ms, container.limits.timeout_ms)
+        available_kb = container.limits.memory_mb * 1024 - RESERVED_KB - language.extra_memory_kb
+        memory_limit_kb = min(memory_limit_kb, available_kb)
         command = compiled.program.run_command(memory_limit_kb)
         # Giới hạn của bài tính theo thời gian CPU. Đồng hồ được nới ra để máy chấm bận không làm bài bị
         # TLE oan, nhưng vẫn phải có để chặn chương trình ngủ hoặc chờ mãi mà không tốn CPU.
-        wall_ms = min(self.limits.timeout_ms, 3 * time_limit_ms + 2_000)
+        wall_ms = min(container.limits.timeout_ms, 3 * time_limit_ms + 2_000)
         remaining_ms = TOTAL_RUN_MS
 
         results = []
@@ -123,7 +136,7 @@ class SandboxRunnerService:
             outcome = container.execute(
                 command,
                 cwd=RUN_DIR,
-                cpu_ms=min(time_limit_ms, wall_ms),
+                cpu_ms=time_limit_ms,
                 wall_ms=min(wall_ms, remaining_ms),
                 memory_kb=memory_limit_kb + language.extra_memory_kb,
                 # Nhỏ hơn giới hạn bộ nhớ để đệ quy vô hạn dừng vì tràn ngăn xếp (RE) chứ không phải MLE.
@@ -138,8 +151,15 @@ class SandboxRunnerService:
 
     def cleanup_container(self, container_id: str) -> None:
         container = self._containers.pop(container_id, None)
-        if container:
+        if container and self._pool:
+            self._pool.close_later(container)
+        elif container:
             container.close()
+
+    def shutdown(self) -> None:
+        """Đóng các container mở sẵn. Chỉ gọi khi không còn bài nào đang chấm."""
+        if self._pool:
+            self._pool.shutdown()
 
 
 def summarize(results: Sequence[CaseResult]) -> JudgeResult:

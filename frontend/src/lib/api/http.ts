@@ -123,7 +123,7 @@ export const httpApi: CodeMentorApi = {
   createUser: (input) => request("POST", "/api/admin/users", { body: input }),
   updateUser: (userId, patch) => request("PUT", `/api/admin/users/${id(userId)}`, { body: patch }),
   getSandboxConfig: () => request("GET", "/api/admin/sandbox-config"),
-  updateSandboxConfig: (config) => request("PUT", "/api/admin/sandbox-config", { body: config }),
+  updateSandboxConfig: (limits) => request("PUT", "/api/admin/sandbox-config", { body: limits }),
   getLlmQuota: () => request("GET", "/api/admin/llm-quota"),
   updateLlmQuota: (input) => request("PUT", "/api/admin/llm-quota", { body: input }),
 };

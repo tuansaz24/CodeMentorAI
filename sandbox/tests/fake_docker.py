@@ -3,6 +3,8 @@ import os
 import sys
 import time
 
+if sys.argv[1] == "info":
+    print("4 4032929792")
 if sys.argv[1] != "run":
     sys.exit(0)
 
@@ -20,7 +22,9 @@ if scenario == "no-daemon":
 if scenario == "old-image":
     say(b"READY 0\n")
     time.sleep(30)
-say(b"READY 1\n")
+say(b"READY 2\n")
+if scenario == "dies-idle":
+    sys.exit("container was removed")
 while header := stdin.readline().split():
     if header[0] == b"FILE":
         stdin.read(int(header[2]))

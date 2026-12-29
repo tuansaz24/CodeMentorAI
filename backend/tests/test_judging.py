@@ -1,5 +1,6 @@
 """Nộp bài, hàng đợi và worker. Redis được giả lập, Docker Sandbox được đóng thế trừ test cuối cùng."""
 import json
+import logging
 import threading
 import time
 from uuid import UUID, uuid4
@@ -10,21 +11,34 @@ from redis.exceptions import ConnectionError as RedisDown
 from sqlalchemy import delete, select
 from sqlalchemy.orm import sessionmaker
 
-from app.models import Problem, Submission
+from app.models import AIFeedback, ASTFingerprint, Problem, Submission
 from app.models import TestCase as ProblemTest
 from app.services.judge_queue import QUEUE_KEY, SWEEP_KEY, JudgeQueue, get_judge_queue
+from app.services.sandbox_config import WORKER_KEY, SandboxConfigStore
 from app.worker import JudgeWorker
 from sandbox import (
     ALL_IMAGES,
     CaseResult,
     ContainerCrashed,
+    ContainerLimits,
     DockerClient,
     JudgeResult,
+    Machine,
     SandboxError,
     SandboxRunnerService,
 )
 
 CODE = "a, b = map(int, input().split())\nprint(a + b)\n"
+LONGER = """\
+def tong(day):
+    ket_qua = 0
+    for so in day:
+        ket_qua += so
+    return ket_qua
+
+
+print(tong(list(map(int, input().split()))))
+"""
 
 
 class StandInSandbox:
@@ -33,6 +47,8 @@ class StandInSandbox:
     def __init__(self) -> None:
         self.answers: list[JudgeResult | Exception | None] = []
         self.calls: list[tuple] = []
+        self.limits: ContainerLimits | None = None
+        self.stopped = False
 
     def judge(self, code, language, cases, time_limit_ms, memory_limit_kb) -> JudgeResult:
         self.calls.append((code, language, tuple(cases), time_limit_ms, memory_limit_kb))
@@ -41,6 +57,9 @@ class StandInSandbox:
             raise answer
         passed = tuple(CaseResult("AC", 12, 9000, case.expected_output) for case in cases)
         return answer or JudgeResult("AC", 12, 9000, cases=passed)
+
+    def shutdown(self) -> None:
+        self.stopped = True
 
 
 @pytest.fixture()
@@ -60,8 +79,13 @@ def sandbox() -> StandInSandbox:
 
 
 @pytest.fixture()
-def worker(engine, queue, sandbox) -> JudgeWorker:
-    return JudgeWorker(queue, sessionmaker(bind=engine), sandbox)
+def config(queue) -> SandboxConfigStore:
+    return SandboxConfigStore(queue.redis)
+
+
+@pytest.fixture()
+def worker(engine, queue, sandbox, config) -> JudgeWorker:
+    return JudgeWorker(queue, sessionmaker(bind=engine), sandbox, config, Machine(cpus=4, memory_mb=4000))
 
 
 @pytest.fixture()
@@ -244,6 +268,92 @@ def test_long_test_data_is_shortened(client, as_user, db, problem, queue, worker
     assert len(longest) < 4_100 and longest.endswith("tổng cộng 100000 ký tự.]")
 
 
+# --- Ghép với phân tích AST và trợ giảng AI ---
+def test_lecturers_see_the_most_similar_submission_but_students_do_not(client, as_user, db, queue, worker, submit) -> None:
+    original = submit(LONGER, who="sv1")
+    copied = submit(LONGER.replace("ket_qua", "s").replace("day", "a"), who="sv2")
+    for _ in range(2):
+        worker.process(queue.pop(1))
+    fingerprints = db.scalars(select(ASTFingerprint)).all()
+    assert {(row.submission_id, row.tier) for row in fingerprints} == {(original, "same_class"), (copied, "same_class")}
+
+    # Bài gốc nộp trước vẫn thấy được bài chép nộp sau, vì so lúc xem chứ không phải lúc chấm.
+    for mine, other in ((original, copied), (copied, original)):
+        for who in ("lecturer", "admin"):
+            assert result_of(client, as_user(who), mine)["plagiarism"] == {
+                "max_similarity": 1.0,
+                "matched_submission_id": str(other),
+                "tier": "same_class",
+            }
+    assert result_of(client, as_user("sv1"), original)["plagiarism"] is None
+
+
+def test_nothing_to_compare(client, as_user, queue, worker, sandbox, submit) -> None:
+    short, broken = submit(CODE, who="sv1"), submit(LONGER, who="sv2")
+    sandbox.answers = [None, JudgeResult("CE", None, None, compile_output="lỗi")]
+    lecturer = as_user("lecturer")
+    assert result_of(client, lecturer, broken)["plagiarism"] is None  # chưa chấm
+    for _ in range(2):
+        worker.process(queue.pop(1))
+    assert result_of(client, lecturer, short)["plagiarism"] is None
+    assert result_of(client, lecturer, broken)["plagiarism"] is None
+
+
+def test_result_survives_a_failure_in_the_ast_step(client, as_user, queue, worker, submit, monkeypatch, caplog) -> None:
+    def fail(*_args):
+        raise RuntimeError("hỏng")
+
+    monkeypatch.setattr("app.worker.save_fingerprint", fail)
+    submission_id = submit(LONGER)
+    worker.process(queue.pop(1))
+    assert result_of(client, as_user("sv1"), submission_id)["status"] == "AC"
+    assert "Chưa tính được dấu vân tay AST" in caplog.text
+
+
+def test_saved_ai_feedback_comes_with_the_result(client, as_user, db, submit) -> None:
+    submission_id = submit()
+    feedback = {
+        "time_complexity": "O(1)",
+        "space_complexity": "O(1)",
+        "logic_flaws": ["Chưa xét số âm."],
+        "optimization_hint": "Điều gì xảy ra khi đầu vào là số âm?",
+    }
+    db.add(AIFeedback(submission_id=submission_id, **feedback))
+    db.commit()
+    assert result_of(client, as_user("sv1"), submission_id)["ai_feedback"] == feedback
+
+
+# --- Cấu hình máy chấm ---
+def test_new_limits_apply_from_the_next_submission(queue, worker, sandbox, config, submit) -> None:
+    submit(), submit()
+    config.save(ContainerLimits(cpus=2, memory_mb=700, timeout_ms=5000, pids_limit=50))
+    worker.process(queue.pop(1))
+    assert sandbox.limits == ContainerLimits(cpus=2, memory_mb=700, timeout_ms=5000, pids_limit=50)
+
+    config.save(ContainerLimits(cpus=8))  # Docker từ chối số CPU lớn hơn máy, và khi đó không bài nào chấm được
+    worker.process(queue.pop(1))
+    assert sandbox.limits == ContainerLimits(cpus=4)
+
+
+def test_worker_announces_its_machine_and_leaves_cleanly(queue, worker, sandbox, config, monkeypatch, caplog) -> None:
+    config.save(ContainerLimits(memory_mb=1500))
+    seen = []
+
+    def interrupt(_seconds):
+        seen.extend(queue.redis.scan_iter(WORKER_KEY + "*"))
+        monkeypatch.undo()  # từ đây time.sleep chạy thật, để chờ các luồng chấm dừng hẳn
+        raise KeyboardInterrupt
+
+    caplog.set_level(logging.INFO)
+    monkeypatch.setattr("app.worker.POP_WAIT_S", 1)
+    monkeypatch.setattr("app.worker.time.sleep", interrupt)
+    worker.run(concurrency=3)
+    assert seen == [WORKER_KEY + worker.name]
+    assert "Cấu hình đang dùng quá sức máy" in caplog.text and "tối đa 1333 MB" in caplog.text
+    assert sandbox.stopped
+    assert list(queue.redis.scan_iter(WORKER_KEY + "*")) == []
+
+
 # --- Worker gặp sự cố ---
 def test_docker_outage_puts_submission_back_first(client, as_user, queue, worker, sandbox, submit) -> None:
     first, second = submit(), submit()
@@ -352,7 +462,7 @@ def test_worker_loop_survives_errors_and_stops(db, engine, queue, worker, sandbo
 
 
 # --- Cả luồng với Docker thật ---
-def test_real_docker_end_to_end(client, as_user, engine, queue, submit) -> None:
+def test_real_docker_end_to_end(client, as_user, engine, queue, config, submit) -> None:
     docker = DockerClient()
     try:
         missing = docker.missing_images(ALL_IMAGES)
@@ -360,7 +470,8 @@ def test_real_docker_end_to_end(client, as_user, engine, queue, submit) -> None:
         pytest.skip(str(error))
     if missing:
         pytest.skip(f"Chưa dựng image {', '.join(missing)}")
-    worker = JudgeWorker(queue, sessionmaker(bind=engine), SandboxRunnerService(docker_client=docker))
+    sandbox = SandboxRunnerService(docker_client=docker)
+    worker = JudgeWorker(queue, sessionmaker(bind=engine), sandbox, config, docker.machine())
     wrong = submit("#include <stdio.h>\nint main(void) { puts(\"-1\"); }\n", "c")
     broken = submit("print(", "python")
     for _ in range(2):

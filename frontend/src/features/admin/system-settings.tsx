@@ -10,7 +10,7 @@ import { useAction } from "@/hooks/use-action";
 import { useResource, type Resource } from "@/hooks/use-resource";
 import { api } from "@/lib/api";
 import { formatDateTime, formatNumber } from "@/lib/format";
-import type { LlmProvider, LlmQuota, SandboxConfig } from "@/lib/types";
+import type { LlmProvider, LlmQuota, SandboxConfig, SandboxLimits } from "@/lib/types";
 
 export function SystemSettings() {
   const sandbox = useResource("sandbox", api.getSandboxConfig);
@@ -75,7 +75,7 @@ const SANDBOX_FIELDS = [
 function SandboxForm({ config, onSaved }: { config: SandboxConfig; onSaved: (config: SandboxConfig) => void }) {
   const { busy, error, run } = useAction();
   const notify = useToast();
-  const [form, setForm] = useState<Record<keyof SandboxConfig, string>>({
+  const [form, setForm] = useState<Record<keyof SandboxLimits, string>>({
     cpu_limit: String(config.cpu_limit),
     memory_limit_mb: String(config.memory_limit_mb),
     timeout_ms: String(config.timeout_ms),
@@ -116,11 +116,18 @@ function SandboxForm({ config, onSaved }: { config: SandboxConfig; onSaved: (con
           />
         ))}
       </div>
-      <Button type="submit" variant="primary" busy={busy}>
-        Lưu cấu hình máy chấm
-      </Button>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Button type="submit" variant="primary" busy={busy}>
+          Lưu cấu hình máy chấm
+        </Button>
+        <LastUpdated at={config.updated_at} />
+      </div>
     </form>
   );
+}
+
+function LastUpdated({ at }: { at?: string | null }) {
+  return at ? <p className="text-sm text-ink-soft">Cập nhật lần cuối lúc {formatDateTime(at)}.</p> : null;
 }
 
 const PROVIDERS: Record<LlmProvider, { label: string; hint: string; model: string }> = {
@@ -215,7 +222,7 @@ function LlmForm({ config, onSaved }: { config: LlmQuota; onSaved: (config: LlmQ
         <Button type="submit" variant="primary" busy={busy}>
           Lưu cấu hình trợ lý AI
         </Button>
-        {config.updated_at && <p className="text-sm text-ink-soft">Cập nhật lần cuối lúc {formatDateTime(config.updated_at)}.</p>}
+        <LastUpdated at={config.updated_at} />
       </div>
     </form>
   );

@@ -1,23 +1,18 @@
 """FastAPI entry point — đồng bộ 100% hợp đồng 12 API trong Bảng 2.14 của Báo cáo KLTN.
 
-Trạng thái:
-- Hoạt động thực: GET /health và mọi endpoint trong app/routers/ của cả ba nhánh.
-- Trả JSON mẫu đồng bộ báo cáo: GET /api/submissions/mock (UUID + logic_flaws: list[str]).
-- Khai báo đầy đủ 12 endpoint Bảng 2.14 (không tiền tố /v1/) với HTTPBearer (JWT)
-  các endpoint chưa cài đặt trả 501 Not Implemented kèm tên nhánh phụ trách.
+- Mọi endpoint nằm trong app/routers/, riêng GET /health và GET /api/submissions/mock nằm ở tệp này.
+- GET /api/submissions/mock trả JSON mẫu đồng bộ báo cáo (UUID + logic_flaws: list[str]).
 """
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPAuthorizationCredentials
 import redis as redis_lib
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db
-from app.deps import bearer_scheme
 from app.routers import (
     admin_users,
     ai_feedback,
@@ -27,13 +22,13 @@ from app.routers import (
     llm_quota,
     plagiarism,
     problems,
+    sandbox_config,
     submissions,
 )
 from app.schemas import (
     AIFeedbackContract,
     HealthResponse,
     PlagiarismResult,
-    SandboxConfig,
     SubmissionResultContract,
 )
 
@@ -41,8 +36,7 @@ app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description=(
-        "Khung API nền tảng CodeMentor AI đồng bộ với Báo cáo KLTN (Phần 1 & Chương 2, Bảng 2.14). "
-        "Các endpoint Giai đoạn 2 trả 501 kèm tên nhánh phụ trách."
+        "API nền tảng CodeMentor AI, đồng bộ với Báo cáo KLTN (Phần 1 & Chương 2, Bảng 2.14)."
     ),
 )
 
@@ -56,15 +50,9 @@ app.add_middleware(
 
 # Nhánh dev/long: xác thực RBAC, lớp học, bài tập & test-case, lịch sử nộp bài, tài khoản
 # Nhánh dev/tam: đối chiếu mã nguồn AST 3 tầng, trợ giảng AI, cấu hình LLM
-for _module in (auth, classes, problems, history, admin_users, plagiarism, ai_feedback, llm_quota):
+# Nhánh dev/tuan: cấu hình máy chấm (nộp bài nằm ở cuối tệp)
+for _module in (auth, classes, problems, history, admin_users, plagiarism, ai_feedback, llm_quota, sandbox_config):
     app.include_router(_module.router)
-
-
-def _not_implemented(branch: str, feature: str) -> HTTPException:
-    return HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail=f"{feature} sẽ được triển khai ở Giai đoạn 2 trên nhánh {branch}.",
-    )
 
 
 def _check_redis() -> str:
@@ -125,21 +113,3 @@ def get_mock_submission_contract() -> SubmissionResultContract:
 
 # Nhánh dev/tuan: nộp bài và xem kết quả. Phải đứng sau /api/submissions/mock, nếu không "mock" bị hiểu là một {id}.
 app.include_router(submissions.router)
-
-
-# --- 12 API Contract Endpoints synced with Bảng 2.14 ---
-@app.get("/api/admin/sandbox-config", response_model=SandboxConfig, tags=["Admin"])
-def get_sandbox_config(
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> SandboxConfig:
-    """[Admin] Đọc giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox."""
-    raise _not_implemented("dev/tuan", "GET /api/admin/sandbox-config")
-
-
-@app.put("/api/admin/sandbox-config", response_model=SandboxConfig, tags=["Admin"])
-def update_sandbox_config(
-    _payload: SandboxConfig,
-    _credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> SandboxConfig:
-    """[Admin] Cập nhật giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox."""
-    raise _not_implemented("dev/tuan", "PUT /api/admin/sandbox-config")

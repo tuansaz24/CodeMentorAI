@@ -18,6 +18,10 @@ FROM base AS cpp
 RUN apt-get update \
     && apt-get install -y --no-install-recommends gcc g++ libc6-dev \
     && rm -rf /var/lib/apt/lists/*
+# Dịch sẵn <bits/stdc++.h>, thư viện nặng nhất mà sinh viên hay dùng. g++ chỉ nhận tệp này khi các cờ giống hệt
+# lệnh biên dịch trong languages.py.
+RUN header="/usr/include/$(g++ -dumpmachine)/c++/$(g++ -dumpversion)/bits/stdc++.h" \
+    && g++ -O2 -std=gnu++17 -x c++-header -o "$header.gch" "$header"
 COPY --from=harness /harness /usr/local/bin/harness
 USER 10001:10001
 
@@ -34,5 +38,11 @@ FROM base AS java
 RUN apt-get update \
     && apt-get install -y --no-install-recommends openjdk-21-jdk-headless \
     && rm -rf /var/lib/apt/lists/*
+# Lưu sẵn các lớp mà javac dùng, để lần dịch thật khỏi nạp lại từ đầu.
+COPY harness/Warmup.java /tmp/Warmup.java
+RUN javac -J-XX:ArchiveClassesAtExit=/opt/javac.jsa -J-XX:+UseSerialGC -J-XX:TieredStopAtLevel=1 \
+        -proc:none -encoding UTF-8 -d /tmp/warmup /tmp/Warmup.java \
+    && chmod 644 /opt/javac.jsa \
+    && rm -r /tmp/warmup /tmp/Warmup.java
 COPY --from=harness /harness /usr/local/bin/harness
 USER 10001:10001

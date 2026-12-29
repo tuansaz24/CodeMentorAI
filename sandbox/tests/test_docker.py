@@ -6,6 +6,7 @@ import pytest
 
 from sandbox import Case, ContainerLimits, JudgeResult, SandboxRunnerService
 from sandbox.__main__ import SAMPLE_CASE, SAMPLES_DIR, STATUSES, SUFFIXES
+from sandbox.languages import SRC_DIR, prepare
 
 SAMPLES = [
     pytest.param(path, id=f"{SUFFIXES[path.suffix]}-{path.stem}") for path in sorted(SAMPLES_DIR.iterdir())
@@ -132,7 +133,32 @@ def test_endless_printing_is_a_timeout(sandbox: SandboxRunnerService) -> None:
     ],
 )
 def test_endless_recursion_is_a_runtime_error(sandbox: SandboxRunnerService, language: str, code: str) -> None:
-    assert run(sandbox, code, language=language).status == "RE"
+    """Bốn lần, vì bộ nhớ Java dùng khi tràn ngăn xếp mỗi lần một khác."""
+    assert [case.status for case in run(sandbox, code, *[""] * 4, language=language).cases] == ["RE"] * 4
+
+
+def test_memory_of_all_processes_counts_together(sandbox: SandboxRunnerService) -> None:
+    code = """
+        #include <stdio.h>
+        #include <stdlib.h>
+        #include <string.h>
+        #include <sys/wait.h>
+        #include <unistd.h>
+        int main(void)
+        {
+            int children;
+            if (scanf("%d", &children) != 1) return 1;
+            while (children--)
+                if (fork() == 0) {
+                    char *p = malloc(28 << 20);
+                    memset(p, 1, 28 << 20);
+                    usleep(200000);
+                    _exit(p[children]);  /* có đọc lại thì gcc mới không bỏ luôn lệnh malloc */
+                }
+            while (wait(NULL) > 0);
+        }
+    """
+    assert [case.status for case in run(sandbox, code, "2", "3", language="c").cases] == ["AC", "MLE"]
 
 
 def test_vietnamese_text_and_class_name(sandbox: SandboxRunnerService) -> None:
@@ -147,7 +173,39 @@ def test_vietnamese_text_and_class_name(sandbox: SandboxRunnerService) -> None:
     assert sandbox.judge(code, "java", [Case("Tuấn\n", "Chào Tuấn")], 2000, 65536).status == "AC"
 
 
-def test_containers_are_removed_after_judging(sandbox: SandboxRunnerService) -> None:
-    run(sandbox, "print(1)")
+@pytest.mark.parametrize(
+    ("language", "code", "extra", "evidence"),
+    [
+        pytest.param("cpp", "#include <bits/stdc++.h>\n", ("-H", "-fsyntax-only"), b"bits/stdc++.h.gch", id="cpp"),
+        pytest.param("java", "class Main {}", ("-J-Xlog:class+load",), b"shared objects file (top)", id="java"),
+    ],
+)
+def test_compiler_uses_what_the_image_prepared(sandbox: SandboxRunnerService, language, code, extra, evidence) -> None:
+    """Cờ trong languages.py lệch với Dockerfile thì vẫn chấm đúng, chỉ chậm đi vài lần mà không báo gì."""
+    program = prepare(code, language)
+    container = sandbox.docker_client.start(program.language.image, sandbox.limits)
+    try:
+        container.put(f"{SRC_DIR}/{program.source_name}", code.encode())
+        outcome = container.execute(
+            [*program.compile_command(), *extra],
+            cwd=SRC_DIR,
+            cpu_ms=20_000,
+            wall_ms=20_000,
+            memory_kb=512 * 1024,
+            stack_kb=64 * 1024,
+            stdout_limit=4 << 20,
+        )
+    finally:
+        container.close()
+    assert outcome.exit_code == 0, outcome.stderr
+    assert evidence in outcome.stdout + outcome.stderr
+
+
+def test_containers_opened_in_advance_judge_the_same_and_leave_nothing_behind(sandbox: SandboxRunnerService) -> None:
+    pooled = SandboxRunnerService(docker_client=sandbox.docker_client, spare_containers=1)
+    for number in ("1", "2", "3"):
+        result = run(pooled, "import os\nprint(os.listdir('.'), input())", number)
+        assert result.cases[0].output == f"[] {number}\n"
+    pooled.shutdown()
     left = sandbox.docker_client.call("ps", "--all", "--quiet", "--filter", "label=codementor=sandbox")
     assert left.stdout.split() == []

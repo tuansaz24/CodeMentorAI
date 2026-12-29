@@ -94,6 +94,18 @@ def test_lan_dau_hoi_mo_hinh_lan_sau_doc_lai(client, as_user, submission, models
     assert saved.submission_id == work.id and saved.logic_flaws == ANSWER["logic_flaws"]
 
 
+def test_mo_hinh_biet_test_nao_sai_nhung_khong_biet_test_an(client, as_user, submission, models, db):
+    work = submission(status="WA")
+    hidden = {"index": 1, "is_hidden": True, "status": "WA", "runtime_ms": 5, "memory_kb": 900}
+    public = hidden | {"index": 2, "is_hidden": False, "input_data": "2 9\n4 5", "expected_output": "0 1", "actual_output": "1 0"}
+    work.test_results = [hidden, public, public | {"index": 3, "status": "AC", "actual_output": "0 1"}]
+    db.commit()
+    assert ask(client, as_user("sv1"), work).status_code == 200
+    prompt = models.calls[0][1]
+    assert "Đúng 1 trên 3 test." in prompt
+    assert "2 9" in prompt and "bài làm in ra" in prompt and "1 0" in prompt
+
+
 def test_bai_cung_cau_truc_dung_lai_nhan_xet(client, as_user, submission, models, redis):
     assert ask(client, as_user("sv1"), submission()).status_code == 200
     assert ask(client, as_user("sv2"), submission(RENAMED, owner="sv2")).json() == ANSWER

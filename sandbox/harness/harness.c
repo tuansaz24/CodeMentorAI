@@ -43,7 +43,8 @@
 #include <time.h>
 #include <unistd.h>
 
-#define PROTOCOL_VERSION 1
+/* Tăng cùng lúc với container.py mỗi khi mã Python mới không dùng được image cũ nữa. */
+#define PROTOCOL_VERSION 2
 #define WORK_DIR "/work"
 #define RUN_DIR WORK_DIR "/run"
 
@@ -55,6 +56,7 @@
 #define MAX_ARGS 64
 #define MAX_LINE 4096
 #define MAX_DEPTH 100
+#define SHARED_MEMORY_SLACK_KB 8192 /* sai số của thống kê cgroup, và phần nhân Linux dùng cho mỗi tiến trình */
 
 struct job {
     char cwd[256];
@@ -194,19 +196,33 @@ static long resident_kb(pid_t pid)
     return resident * (sysconf(_SC_PAGESIZE) / 1024);
 }
 
+/* Cộng các dòng có tên nằm trong `names` của một tệp thống kê cgroup. */
+static long cgroup_sum(const char *path, const char *names)
+{
+    char name[64], wanted[66];
+    long value, sum = 0;
+    FILE *f = fopen(path, "re");
+    if (!f)
+        return 0;
+    while (fscanf(f, "%63s %ld", name, &value) == 2) {
+        snprintf(wanted, sizeof wanted, " %s ", name);
+        if (strstr(names, wanted))
+            sum += value;
+    }
+    fclose(f);
+    return sum;
+}
+
 /* Số lần nhân Linux phải giết tiến trình vì container hết bộ nhớ. */
 static long oom_kills(void)
 {
-    char name[64];
-    long value, kills = 0;
-    FILE *f = fopen("/sys/fs/cgroup/memory.events", "re");
-    if (!f)
-        return 0;
-    while (fscanf(f, "%63s %ld", name, &value) == 2)
-        if (strcmp(name, "oom_kill") == 0)
-            kills = value;
-    fclose(f);
-    return kills;
+    return cgroup_sum("/sys/fs/cgroup/memory.events", " oom_kill ");
+}
+
+/* Bộ nhớ của mọi tiến trình trong container cộng lại, kể cả bộ nhớ chia sẻ và tệp trong /work. */
+static long container_kb(void)
+{
+    return cgroup_sum("/sys/fs/cgroup/memory.stat", " anon shmem kernel ") / 1024;
 }
 
 /* ---------- Dữ liệu bài nộp in ra ---------- */
@@ -278,6 +294,7 @@ static void reset_run_dir(void)
 {
     static int moved;
     char path[64];
+    chmod(WORK_DIR, 0700); /* bài nộp có thể đã khóa thư mục này */
     int fd = open(RUN_DIR, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (fd >= 0 && fchmod(fd, 0700) == 0 && remove_children(fd, MAX_DEPTH) == 0)
         return;
@@ -357,6 +374,7 @@ static void execute(const char *header)
     struct capture captured_err = open_capture(err[0], job.stderr_limit);
 
     long oom_before = oom_kills();
+    long container_before = container_kb();
     int64_t started = now_us();
     pid_t pid = fork();
     if (pid < 0)
@@ -374,6 +392,7 @@ static void execute(const char *header)
 
     const char *reason = NULL;
     int64_t wall;
+    long memory_kb = 0;
     for (;;) {
         struct pollfd fds[2] = {{.fd = pid_fd, .events = POLLIN}, {.fd = STDIN_FILENO, .events = POLLIN}};
         poll(fds, 2, TICK_MS);
@@ -397,13 +416,21 @@ static void execute(const char *header)
             reason = "memory";
             break;
         }
+        /* Bài chia ra nhiều tiến trình thì tính tổng. Phải dừng trước khi cả container cạn bộ nhớ: lúc đó hàng chục
+         * tiến trình tranh nhau làm hết hạn mức CPU, và chương trình này cũng phải chờ theo hàng chục giây. */
+        long kept_kb = (long)((captured_out.kept + captured_err.kept) / 1024);
+        long shared_kb = container_kb() - container_before - kept_kb - SHARED_MEMORY_SLACK_KB;
+        if (shared_kb > job.memory_kb) {
+            reason = "memory";
+            memory_kb = shared_kb;
+            break;
+        }
     }
 
     /* Giết và thu dọn mọi tiến trình bài nộp đã sinh ra, kể cả những cái nó để chạy ngầm. */
     kill(-1, SIGKILL);
     int status = 0;
     int64_t cpu = 0;
-    long memory_kb = 0;
     for (;;) {
         int child_status;
         struct rusage usage;

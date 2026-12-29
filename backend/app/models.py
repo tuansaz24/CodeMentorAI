@@ -88,7 +88,7 @@ class Problem(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     time_limit_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1000")
     memory_limit_kb: Mapped[int] = mapped_column(Integer, nullable=False, server_default="65536")
-    plagiarism_threshold: Mapped[float] = mapped_column(Float, nullable=False, server_default="0.8")
+    plagiarism_threshold: Mapped[float] = mapped_column(Float, nullable=False, server_default="0.5")
 
     classroom: Mapped["ClassRoom"] = relationship(back_populates="problems")
     test_cases: Mapped[list["TestCase"]] = relationship(

@@ -17,8 +17,6 @@
 
 ## 2. Danh mục 12 RESTful API cốt lõi (`Bảng 2.14`)
 
-*(Ở Tuần 1 các endpoint Tuần 2–4 trả `501 Not Implemented` kèm tên nhánh phụ trách.)*
-
 | STT | Phương thức | Endpoint | Quyền truy cập | Nhánh riêng | Chức năng chính |
 | :-: | :---: | :--- | :---: | :--- | :--- |
 | 1 | `POST` | `/api/auth/login` | Công khai | `dev/long` | Xác thực email/mật khẩu và cấp phát JWT Token + `role`. |
@@ -64,6 +62,9 @@
 `POST /api/submissions` trả `202` ngay sau khi lưu bài, việc chấm chạy ở tiến trình khác. Mã nguồn dài tối đa 65 536 ký tự. Bài tập chưa có test-case nào thì trả `409`.
 
 `GET /api/submissions/{id}` trả các trường ở mục 3, thêm hai trường sau. Cả hai là `null` khi bài còn `PENDING`.
+
+- `plagiarism` là bài giống nhất trong cả ba tầng, **chỉ giảng viên và admin nhận được, sinh viên luôn nhận `null`**. Biết điểm này thì sinh viên có thể sửa rồi nộp lại nhiều lần cho tới khi vừa lọt dưới ngưỡng cảnh báo. Trường này cũng là `null` khi bài lỗi biên dịch, quá ngắn, hoặc chưa có bài nào để so.
+- `ai_feedback` là nhận xét đã lưu. Chưa ai hỏi thì là `null`, gọi `GET /api/submissions/{id}/ai-feedback` để hỏi mô hình.
 
 ```json
 {
@@ -136,6 +137,23 @@ Ma trận cần tên và mã nguồn của từng bài để ghi nhãn hàng, c�
 ```
 
 `PUT /api/admin/llm-quota` nhận `provider`, `model`, `daily_limit` và `api_key` (bỏ trống thì giữ khóa cũ). Khóa hoặc tên mô hình không dùng được thì trả `422` kèm lý do và giữ cấu hình cũ.
+
+### 2.5. Cấu hình máy chấm
+
+`GET /api/admin/sandbox-config` trả cấu hình đang dùng, `PUT` nhận bốn trường đầu. Cấu hình mới có hiệu lực từ bài chấm kế tiếp, không cần khởi động lại worker. `updated_at` là `null` khi chưa ai lưu cấu hình, tức là đang dùng giá trị trong `.env`.
+
+```json
+{ "cpu_limit": 1.0, "memory_limit_mb": 512, "timeout_ms": 10000, "pids_limit": 64, "updated_at": "2026-12-29T07:15:00Z" }
+```
+
+| Trường | Khoảng cho phép |
+| :--- | :--- |
+| `cpu_limit` | 0,5 – 8 nhân, và không quá số nhân của máy chấm |
+| `memory_limit_mb` | 256 – 4096 MB, và nhân với số bài chấm cùng lúc thì không quá RAM của máy chấm |
+| `timeout_ms` | 1 000 – 30 000 ms |
+| `pids_limit` | 32 – 512 |
+
+Ngoài khoảng này thì trả `422` kèm lý do và **giữ nguyên cấu hình cũ** (Bảng 2.6, luồng A2). Máy chấm có bao nhiêu nhân và RAM là do worker đang chạy tự báo lên. Mất Redis thì trả `503`.
 
 ## 3. JSON mẫu chuẩn (`GET /api/submissions/mock`)
 

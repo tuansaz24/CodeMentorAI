@@ -16,7 +16,7 @@ Mã nguồn và tài liệu hướng dẫn đã **đồng bộ hoàn toàn** v�
 
 ```text
 codementor-ai/
-├── docker-compose.yml       # PostgreSQL 16 + Redis 7 (healthcheck, volume pgdata), 3 image chấm bài
+├── docker-compose.yml       # PostgreSQL 16 + Redis 7 (healthcheck, dữ liệu lưu trong volume), 3 image chấm bài
 ├── .env.example             # Mẫu biến môi trường (DB_URL, REDIS_URL, GEMINI_API_KEY, OLLAMA_*)
 ├── .gitignore               # Bỏ qua .venv, node_modules, .env, *.db
 ├── docs/                    # ERD.md, API_CONTRACT.md, openapi.json, WEEK1_CHECKLIST.md
@@ -56,7 +56,14 @@ uvicorn app.main:app --reload --port 8000
 ```
 Mở Swagger UI tại `http://localhost:8000/docs` để xem đầy đủ **12 endpoint API Contract** (Bảng 2.14 trong báo cáo) và endpoint mẫu `GET /api/submissions/mock`.
 
-**Mỗi lần kéo mã mới về, chạy lại `pip install -r requirements.txt` và `alembic upgrade head`.** Tuần 3 thêm hai cột vào bảng `submissions`; chưa chạy migration thì nộp bài sẽ báo lỗi 500. Dữ liệu đang có được giữ nguyên.
+**Mỗi lần kéo mã mới về, chạy lại các lệnh sau.** Dữ liệu đang có được giữ nguyên. Quên chạy migration thì nộp bài báo lỗi 500, quên dựng lại image thì worker báo "không khớp phiên bản, cần dựng lại" và bài nằm chờ.
+```powershell
+docker compose up -d --wait
+docker compose --profile sandbox build
+cd backend
+pip install -r requirements.txt
+alembic upgrade head
+```
 
 *(Lưu ý: Nếu máy đã từng chạy migration cũ dùng khóa chính `INTEGER`, hãy reset volume trước khi chạy lại: `docker compose down -v && docker compose up -d --wait && alembic upgrade head && python -m app.seed_data`.)*
 
@@ -94,14 +101,16 @@ Kiểm tra: đủ 7 bảng & cột, `downgrade` → `upgrade` roundtrip, `seed_d
 ## Docker Sandbox (chấm bài C/C++, Java, Python)
 Đứng ở thư mục gốc của kho, với môi trường Python của `backend/` đã bật:
 ```powershell
-# Dựng 3 image chấm bài, chỉ cần làm một lần
+# Dựng 3 image chấm bài, làm lại mỗi khi thư mục sandbox/ có thay đổi
 docker compose --profile sandbox build
 # Chấm 24 bài mẫu: 4 ngôn ngữ, mỗi ngôn ngữ đủ AC, WA, TLE, MLE, CE, RE
 python -m sandbox --demo
 # Chấm thử một bài của mình
 python -m sandbox bai.cpp --input "3 5" --expect "8"
 ```
-Cách dùng: [`sandbox/README.md`](sandbox/README.md). Thiết kế và lý do chọn: [`docs/SANDBOX.md`](docs/SANDBOX.md).
+Dựng cả ba image cùng lúc, Docker đôi khi báo `parent snapshot … does not exist`. Đó là lỗi của Docker chứ không phải của Dockerfile, chạy lại lệnh là được.
+
+Cách dùng: [`sandbox/README.md`](sandbox/README.md). Thiết kế, lý do chọn, kết quả thử tấn công và số đo p50/p95: [`docs/SANDBOX.md`](docs/SANDBOX.md).
 
 ### Judge Worker
 Máy chủ API chỉ nhận bài rồi đẩy vào hàng đợi Redis, còn chấm là việc của worker. Mở thêm một cửa sổ PowerShell:
@@ -110,7 +119,7 @@ cd backend
 .\.venv\Scripts\Activate.ps1
 python -m app.worker
 ```
-Chưa mở worker thì bài nộp cứ nằm ở trạng thái `PENDING`, mở lên là được chấm. Số bài chấm cùng lúc đặt ở `JUDGE_CONCURRENCY` trong `.env`, mỗi bài dùng tối đa 1 CPU và 512 MB RAM. Tắt Redis, Docker hay worker giữa chừng thì chuyện gì xảy ra: xem mục 5 của [`docs/SANDBOX.md`](docs/SANDBOX.md).
+Chưa mở worker thì bài nộp cứ nằm ở trạng thái `PENDING`, mở lên là được chấm. Số bài chấm cùng lúc đặt ở `JUDGE_CONCURRENCY` trong `.env`, mỗi bài dùng tối đa 1 CPU và 512 MB RAM; quản trị viên đổi hai con số này trên trang Cấu hình hệ thống. Tắt Redis, Docker hay worker giữa chừng thì chuyện gì xảy ra: xem mục 5 của [`docs/SANDBOX.md`](docs/SANDBOX.md).
 
 ---
 

@@ -37,7 +37,7 @@ class Settings:
     # Số bài một worker chấm cùng lúc
     JUDGE_CONCURRENCY: int = int(os.getenv("JUDGE_CONCURRENCY", "2"))
 
-    JWT_SECRET: str = os.getenv("JWT_SECRET", "change-this-secret-in-local-env")
+    JWT_SECRET: str = os.getenv("JWT_SECRET", "change-this-secret-in-your-local-env")
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
     JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "1440"))
 

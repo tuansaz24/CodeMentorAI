@@ -237,7 +237,7 @@ def test_problem_crud_and_defaults(client, db, as_user):
     r = client.post(f"/api/classes/{class_id}/problems", headers=h, json={"title": "Fibonacci", "description": "In F(n)"})
     assert r.status_code == 200
     created = r.json()
-    assert (created["time_limit_ms"], created["memory_limit_kb"], created["plagiarism_threshold"]) == (1000, 65536, 0.8)
+    assert (created["time_limit_ms"], created["memory_limit_kb"], created["plagiarism_threshold"]) == (1000, 65536, 0.5)
     assert created["public_test_count"] == 0
 
     r = client.put(f"/api/problems/{created['id']}", headers=h, json={"time_limit_ms": 2000, "plagiarism_threshold": 0.7})

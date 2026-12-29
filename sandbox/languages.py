@@ -49,6 +49,7 @@ LANGUAGES = {
             name="cpp",
             image="codementor-sandbox-cpp",
             source_name="main.cpp",
+            # Đổi -O2 hay -std thì phải đổi cả trong Dockerfile, nếu không <bits/stdc++.h> dịch sẵn bị bỏ qua.
             compile=("g++", "-O2", "-std=gnu++17", "-pipe", "-o", f"{BIN_DIR}/main", "{source}"),
             run=(f"{BIN_DIR}/main",),
             out_of_memory=b"std::bad_alloc",
@@ -57,11 +58,18 @@ LANGUAGES = {
             name="java",
             image="codementor-sandbox-java",
             source_name="Main.java",
-            compile=("javac", "-proc:none", "-encoding", "UTF-8", "-d", BIN_DIR, "{source}"),
+            compile=(
+                "javac",
+                # Ba cờ này chỉ để javac khởi động nhanh: nạp sẵn lớp (Dockerfile tạo tệp .jsa) và bớt tầng tối ưu.
+                "-J-XX:SharedArchiveFile=/opt/javac.jsa",
+                "-J-XX:+UseSerialGC",
+                "-J-XX:TieredStopAtLevel=1",
+                "-proc:none", "-encoding", "UTF-8", "-d", BIN_DIR, "{source}",
+            ),  # fmt: skip
             run=(
                 "java",
                 "-Xmx{memory_kb}k",
-                # Đủ cho đệ quy sâu khoảng 200.000 tầng. Khi tràn, JVM tốn chừng ba lần số này, để lớn hơn
+                # Đủ cho đệ quy sâu khoảng 200.000 tầng. Khi tràn, JVM tốn ba tới sáu lần số này, để lớn hơn
                 # thì đệ quy vô hạn sẽ ra MLE thay vì RE.
                 "-Xss16m",
                 "-XX:+UseSerialGC",
@@ -70,7 +78,8 @@ LANGUAGES = {
                 BIN_DIR,
                 "{main_class}",
             ),
-            extra_memory_kb=64 * 1024,
+            # Máy ảo không làm gì đã dùng khoảng 40 MB, lúc đệ quy vô hạn lên tới 136 MB. Dữ liệu của bài thì -Xmx đã giữ.
+            extra_memory_kb=128 * 1024,
             out_of_memory=b"java.lang.OutOfMemoryError",
         ),
         Language(

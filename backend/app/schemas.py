@@ -60,7 +60,7 @@ class ProblemCreate(BaseModel):
     description: str
     time_limit_ms: int = Field(default=1000, gt=0)
     memory_limit_kb: int = Field(default=65536, gt=0)
-    plagiarism_threshold: float = Field(default=0.8, ge=0.0, le=1.0)
+    plagiarism_threshold: float = Field(default=0.5, ge=0.0, le=1.0)
 
 
 class TestCaseCreate(BaseModel):

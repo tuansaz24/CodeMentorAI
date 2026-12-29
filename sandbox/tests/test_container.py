@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from sandbox import container as container_module
-from sandbox.container import ContainerCrashed, ContainerLimits, DockerClient, SandboxError
+from sandbox.container import ContainerCrashed, ContainerLimits, DockerClient, Machine, SandboxError
 
 FAKE_DOCKER = f'"{Path(sys.executable).as_posix()}" "{Path(__file__).with_name("fake_docker.py").as_posix()}"'
 OPTIONS = {"cwd": "/work/run", "cpu_ms": 100, "wall_ms": 100, "memory_kb": 1024, "stack_kb": 512}
@@ -62,6 +62,16 @@ def test_container_dies_while_running(start) -> None:
         container.execute(["x"], **OPTIONS)
 
 
+def test_container_that_died_while_waiting_is_not_blamed_on_the_submission(start) -> None:
+    container = start("dies-idle")
+    container._process.wait(10)
+    assert not container.alive
+    with pytest.raises(SandboxError, match="container was removed") as error:
+        for _ in range(100):  # vài lần ghi đầu có thể còn nằm trong bộ đệm của ống dẫn
+            container.put("/work/src/main.c", b"x" * 65536)
+    assert not isinstance(error.value, ContainerCrashed)
+
+
 def test_container_that_never_answers_is_killed(start, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(container_module, "REPLY_GRACE_S", 0.5)
     container = start("hangs")
@@ -79,10 +89,14 @@ def test_isolation_flags() -> None:
     for flag in (
         "--rm", "--network none", "--ipc none", "--cpus 0.5", "--memory 256m", "--memory-swap 256m",
         "--pids-limit 32", "--user 10001:10001", "--cap-drop ALL", "--security-opt no-new-privileges",
-        "--read-only", "--pull never",
+        "--read-only", "--pull never", "--sysctl kernel.shm_rmid_forced=1",
     ):  # fmt: skip
         assert flag in line
     assert not any(part in command for part in ("--volume", "-v", "--mount", "--privileged"))
+
+
+def test_size_of_the_judging_machine() -> None:
+    assert DockerClient(FAKE_DOCKER).machine() == Machine(cpus=4, memory_mb=3846)
 
 
 def test_docker_command_comes_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:

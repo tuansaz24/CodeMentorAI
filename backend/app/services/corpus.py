@@ -27,10 +27,17 @@ class DatabaseCorpus:
             others = self._one_per_student(elsewhere, until=max(work.created_at for work in classmates))
         seeds = self._seeds(problem.id)
 
-        ids = [work.id for work in (*classmates, *others, *seeds)]
-        rows = self.db.scalars(select(ASTFingerprint).where(ASTFingerprint.submission_id.in_(ids)))
-        self._stored = {row.submission_id: row for row in rows}
+        self._read_stored([work.id for work in (*classmates, *others, *seeds)])
         return [*self._classmates(classmates), *self._anonymous(others, problem.classroom), *self._references(seeds)]
+
+    def entry_of(self, work: Submission) -> Entry:
+        """Một bài nộp bất kỳ, kể cả bài không được chọn làm đại diện cho sinh viên đó khi quét."""
+        self._read_stored([work.id])
+        return self._entry(work, "same_class", label="")
+
+    def _read_stored(self, ids: list[UUID]) -> None:
+        rows = self.db.scalars(select(ASTFingerprint).where(ASTFingerprint.submission_id.in_(ids)))
+        self._stored.update((row.submission_id, row) for row in rows)
 
     def save_fingerprint(self, problem_id: UUID, entry: Entry, data: dict[str, Any]) -> None:
         if row := self._stored.get(entry.id):

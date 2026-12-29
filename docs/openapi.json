@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CodeMentor AI API",
-    "description": "Khung API nền tảng CodeMentor AI đồng bộ với Báo cáo KLTN (Phần 1 & Chương 2, Bảng 2.14). Các endpoint Giai đoạn 2 trả 501 kèm tên nhánh phụ trách.",
+    "description": "API nền tảng CodeMentor AI, đồng bộ với Báo cáo KLTN (Phần 1 & Chương 2, Bảng 2.14).",
     "version": "0.2.0-synced"
   },
   "paths": {
@@ -1472,6 +1472,78 @@
         ]
       }
     },
+    "/api/admin/sandbox-config": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Read Sandbox Config",
+        "description": "[Admin] Đọc giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox.",
+        "operationId": "read_sandbox_config_api_admin_sandbox_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxConfigOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Update Sandbox Config",
+        "description": "[Admin] Đổi giới hạn, có hiệu lực từ bài chấm kế tiếp. Vượt ngưỡng an toàn thì giữ nguyên cấu hình cũ.",
+        "operationId": "update_sandbox_config_api_admin_sandbox_config_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxConfigOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "tags": [
@@ -1521,7 +1593,7 @@
           "Submissions & Sandbox"
         ],
         "summary": "Get Submission",
-        "description": "[SV (chủ) / GV phụ trách / Admin] Trạng thái chấm, thời gian, bộ nhớ và kết quả từng test.",
+        "description": "[SV (chủ) / GV phụ trách / Admin] Kết quả chấm từng test, nhận xét AI nếu đã có, và bài giống nhất (chỉ GV, Admin).",
         "operationId": "get_submission_api_submissions__id__get",
         "security": [
           {
@@ -1562,78 +1634,6 @@
             }
           }
         }
-      }
-    },
-    "/api/admin/sandbox-config": {
-      "get": {
-        "tags": [
-          "Admin"
-        ],
-        "summary": "Get Sandbox Config",
-        "description": "[Admin] Đọc giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox.",
-        "operationId": "get_sandbox_config_api_admin_sandbox_config_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SandboxConfig"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      },
-      "put": {
-        "tags": [
-          "Admin"
-        ],
-        "summary": "Update Sandbox Config",
-        "description": "[Admin] Cập nhật giới hạn CPU, RAM, timeout, pids-limit của Docker Sandbox.",
-        "operationId": "update_sandbox_config_api_admin_sandbox_config_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SandboxConfig"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SandboxConfig"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
       }
     }
   },
@@ -2217,7 +2217,7 @@
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Plagiarism Threshold",
-            "default": 0.8
+            "default": 0.5
           }
         },
         "type": "object",
@@ -2550,7 +2550,44 @@
         ],
         "title": "PublicTestCaseOut"
       },
-      "SandboxConfig": {
+      "SandboxConfigIn": {
+        "properties": {
+          "cpu_limit": {
+            "type": "number",
+            "maximum": 8.0,
+            "minimum": 0.5,
+            "title": "Cpu Limit"
+          },
+          "memory_limit_mb": {
+            "type": "integer",
+            "maximum": 4096.0,
+            "minimum": 256.0,
+            "title": "Memory Limit Mb"
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "maximum": 30000.0,
+            "minimum": 1000.0,
+            "title": "Timeout Ms"
+          },
+          "pids_limit": {
+            "type": "integer",
+            "maximum": 512.0,
+            "minimum": 32.0,
+            "title": "Pids Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cpu_limit",
+          "memory_limit_mb",
+          "timeout_ms",
+          "pids_limit"
+        ],
+        "title": "SandboxConfigIn",
+        "description": "Khoảng an toàn: thấp hơn thì có bài không biên dịch nổi, cao hơn thì một bài có thể làm nghẽn cả máy chấm."
+      },
+      "SandboxConfigOut": {
         "properties": {
           "cpu_limit": {
             "type": "number",
@@ -2571,6 +2608,19 @@
             "type": "integer",
             "exclusiveMinimum": 0.0,
             "title": "Pids Limit"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "Trống nghĩa là đang dùng cấu hình trong tệp .env."
           }
         },
         "type": "object",
@@ -2578,9 +2628,10 @@
           "cpu_limit",
           "memory_limit_mb",
           "timeout_ms",
-          "pids_limit"
+          "pids_limit",
+          "updated_at"
         ],
-        "title": "SandboxConfig"
+        "title": "SandboxConfigOut"
       },
       "ScanEntryOut": {
         "properties": {

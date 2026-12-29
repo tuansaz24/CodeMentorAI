@@ -9,9 +9,8 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.schemas import LanguageType, LLMQuotaConfig, PlagiarismScanResponse, PlagiarismTier, SeedCodeCreate
+from app.schemas_judge import SourceCode
 
-# PostgreSQL không lưu được ký tự NUL trong cột văn bản.
-SourceCode = Annotated[str, StringConstraints(min_length=1, max_length=65536, pattern=r"^[^\x00]*[^\s\x00][^\x00]*$")]
 ModelName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100, pattern=r"^[A-Za-z0-9][\w.:/-]*$")]
 ApiKey = Annotated[str, StringConstraints(strip_whitespace=True, max_length=200, pattern=r"^[!-~]*$")]
 
