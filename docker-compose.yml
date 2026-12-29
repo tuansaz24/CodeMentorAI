@@ -29,5 +29,28 @@ services:
       timeout: 3s
       retries: 10
 
+  # Ba image chấm bài. Mỗi bài nộp được chấm trong một container riêng tạo từ các image này, nên ở đây
+  # chỉ dựng chứ không chạy: docker compose --profile sandbox build
+  sandbox-cpp:
+    image: codementor-sandbox-cpp
+    build:
+      context: ./sandbox
+      target: cpp
+    profiles: ["sandbox"]
+
+  sandbox-java:
+    image: codementor-sandbox-java
+    build:
+      context: ./sandbox
+      target: java
+    profiles: ["sandbox"]
+
+  sandbox-python:
+    image: codementor-sandbox-python
+    build:
+      context: ./sandbox
+      target: python
+    profiles: ["sandbox"]
+
 volumes:
   pgdata:

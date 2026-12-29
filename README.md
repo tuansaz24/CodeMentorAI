@@ -16,13 +16,13 @@ Mã nguồn và tài liệu hướng dẫn đã **đồng bộ hoàn toàn** v�
 
 ```text
 codementor-ai/
-├── docker-compose.yml       # PostgreSQL 16 + Redis 7 (healthcheck, volume pgdata)
+├── docker-compose.yml       # PostgreSQL 16 + Redis 7 (healthcheck, volume pgdata), 3 image chấm bài
 ├── .env.example             # Mẫu biến môi trường (DB_URL, REDIS_URL, GEMINI_API_KEY, OLLAMA_*)
 ├── .gitignore               # Bỏ qua .venv, node_modules, .env, *.db
 ├── docs/                    # ERD.md, API_CONTRACT.md, openapi.json, WEEK1_CHECKLIST.md
 ├── backend/                 # FastAPI, SQLAlchemy (UUID/ENUM/JSONB), Alembic, seed_data & scripts/verify_week1.py
 ├── frontend/                # Khung giao diện (React/Next.js + Tailwind CSS + Monaco Editor — Tuần 2–4)
-├── sandbox/                 # Khung Docker Sandbox cô lập C/C++, Java, Python (Tuần 2–4)
+├── sandbox/                 # Docker Sandbox chấm bài C/C++, Java, Python trong container cô lập
 └── analysis_engine/         # Khung AST (Tree-sitter + Winnowing 3 tầng) & LLM Service (Tuần 2–4)
 ```
 
@@ -86,6 +86,20 @@ cd backend
 .\.venv\Scripts\python.exe scripts\verify_week1.py
 ```
 Kiểm tra: đủ 7 bảng & cột, `downgrade` → `upgrade` roundtrip, `seed_data` `UUID` idempotent, `ai_feedback.logic_flaws` kiểu mảng JSON, `GET /health`, `GET /api/problems`, `GET /api/submissions/mock`, và đủ 12 API Contract (`Bảng 2.14`) trong OpenAPI.
+
+---
+
+## Docker Sandbox (chấm bài C/C++, Java, Python)
+Đứng ở thư mục gốc của kho, với môi trường Python của `backend/` đã bật:
+```powershell
+# Dựng 3 image chấm bài, chỉ cần làm một lần
+docker compose --profile sandbox build
+# Chấm 24 bài mẫu: 4 ngôn ngữ, mỗi ngôn ngữ đủ AC, WA, TLE, MLE, CE, RE
+python -m sandbox --demo
+# Chấm thử một bài của mình
+python -m sandbox bai.cpp --input "3 5" --expect "8"
+```
+Cách dùng: [`sandbox/README.md`](sandbox/README.md). Thiết kế và lý do chọn: [`docs/SANDBOX.md`](docs/SANDBOX.md).
 
 ---
 
