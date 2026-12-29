@@ -59,6 +59,27 @@
 
 **Sau khi thêm hoặc sửa endpoint**, chạy `python scripts/export_openapi.py` trong `backend/` để sinh lại `docs/openapi.json`. Khi Git báo xung đột ở file này lúc gộp nhánh cũng chạy lại lệnh đó.
 
+### 2.2. Đề xuất bổ sung cho `GET /api/submissions/{id}` (chờ `dev/tuan`)
+
+Hợp đồng hiện chỉ có trạng thái chung của bài nộp, nên giao diện chưa thể cho sinh viên biết sai ở test nào hay lỗi biên dịch gì. Giao diện đã đọc sẵn hai trường **tùy chọn** sau; máy chấm chưa trả về thì màn hình vẫn chạy và báo "chưa có kết quả chi tiết".
+
+```json
+{
+  "compile_output": "main.c:4:5: error: expected ';' before 'return'",
+  "test_results": [
+    {
+      "index": 1, "is_hidden": false, "status": "AC", "runtime_ms": 12, "memory_kb": 9000,
+      "input_data": "3 5\n", "expected_output": "8\n", "actual_output": "8\n"
+    },
+    { "index": 3, "is_hidden": true, "status": "WA", "runtime_ms": 14, "memory_kb": 9100 }
+  ]
+}
+```
+
+- `index` đánh số từ 1, theo đúng thứ tự trong `GET /api/problems/{id}/test-cases` (công khai trước, ẩn sau).
+- Test ẩn **không** kèm `input_data`, `expected_output`, `actual_output`.
+- `compile_output` chỉ có khi `status` là `CE`.
+
 ## 3. JSON mẫu chuẩn (`GET /api/submissions/mock`)
 
 ```json

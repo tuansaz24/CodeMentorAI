@@ -98,11 +98,15 @@
       var(--cell) var(--cell);
   }
 
-  /* Tờ giấy có lề đỏ bên trái như trang vở. */
-  .sheet-margin {
-    border-left: 1px solid var(--color-rule);
-    background-image: linear-gradient(to right, transparent 1.75rem, rgb(196 22 28 / 0.45) 1.75rem, rgb(196 22 28 / 0.45) calc(1.75rem + 1px), transparent calc(1.75rem + 1px));
-    padding-left: 3rem;
+  /* Dòng được tô trong khung mã nguồn. */
+  .code-mark {
+    background: rgb(196 22 28 / 0.1);
+  }
+
+  .code-mark-bar {
+    margin-left: 4px;
+    width: 3px !important;
+    background: var(--color-pen);
   }
 
   /* Nét bút khoanh kết quả: vẽ một lần khi có điểm. */
