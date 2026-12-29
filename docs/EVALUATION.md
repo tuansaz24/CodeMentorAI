@@ -11,7 +11,7 @@ python -m analysis_engine.evaluation
 
 1. So trên cây cú pháp và bỏ mã khung tốt hơn hẳn so từng từ: AUC 0,96 so với 0,82.
 2. Giữ `k = 5`, `w = 4`, bỏ qua bài dưới 20 token.
-3. **Đặt ngưỡng cảnh báo 50%**, không phải 75 – 85% như dữ liệu mẫu đang dùng. Ở 80%, hệ thống chỉ bắt được 23% số bài chép, gần như chỉ những bài đổi tên biến.
+3. **Đặt ngưỡng cảnh báo 50%**, không phải 75 – 85% như dữ liệu mẫu ban đầu. Ở 80%, hệ thống chỉ bắt được 23% số bài chép, gần như chỉ những bài đổi tên biến.
 4. Ngưỡng chỉ quyết định cặp nào được khoanh trước. Bài sửa lại cả cách rẽ nhánh và vòng lặp vẫn có thể lọt, nên giảng viên cần xem cả những ô từ 30% trở lên.
 
 ## Dữ liệu

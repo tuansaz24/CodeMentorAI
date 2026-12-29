@@ -14,6 +14,7 @@ import type {
   ProblemInput,
   ProblemProgress,
   SandboxConfig,
+  SandboxLimits,
   SubmissionAccepted,
   SubmissionFilter,
   SubmissionInput,
@@ -68,7 +69,7 @@ export interface CodeMentorApi {
   createUser(input: UserInput): Promise<AdminUser>;
   updateUser(id: string, patch: UserPatch): Promise<AdminUser>;
   getSandboxConfig(): Promise<SandboxConfig>;
-  updateSandboxConfig(config: SandboxConfig): Promise<SandboxConfig>;
+  updateSandboxConfig(limits: SandboxLimits): Promise<SandboxConfig>;
   getLlmQuota(): Promise<LlmQuota>;
   updateLlmQuota(input: LlmQuotaInput): Promise<LlmQuota>;
 }

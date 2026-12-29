@@ -423,11 +423,12 @@ export const mockApi: CodeMentorApi = {
     await wait();
     return { ...store().sandbox };
   },
-  async updateSandboxConfig(config) {
+  async updateSandboxConfig(limits) {
     await wait();
-    store().sandbox = { ...config };
+    const data = store();
+    data.sandbox = { ...limits, updated_at: new Date().toISOString() };
     save();
-    return { ...config };
+    return { ...data.sandbox };
   },
   async getLlmQuota() {
     await wait();

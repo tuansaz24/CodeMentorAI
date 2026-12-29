@@ -62,6 +62,8 @@ erDiagram
         INT runtime_ms
         INT memory_kb
         TIMESTAMPTZ created_at
+        JSONB test_results
+        TEXT compile_output
     }
     ast_fingerprints {
         UUID id PK
@@ -83,8 +85,9 @@ erDiagram
 ## Ràng buộc toàn vẹn chính
 - `users.email`: chỉ mục duy nhất `ix_users_email`.
 - `classes.lecturer_id → users.id`: `ON DELETE RESTRICT`.
-- `problems`: `time_limit_ms > 0`, `memory_limit_kb > 0`, `0.0 <= plagiarism_threshold <= 1.0`.
+- `problems`: `time_limit_ms > 0`, `memory_limit_kb > 0`, `0.0 <= plagiarism_threshold <= 1.0`. Ngưỡng mặc định là `0.5` theo kết quả đo trong [`EVALUATION.md`](EVALUATION.md) (đổi ở Tuần 4, migration `0003`).
 - `submissions.language`: `CHECK (language IN ('c', 'cpp', 'java', 'python'))`.
+- `submissions.test_results`, `submissions.compile_output`: trống cho tới khi chấm xong (thêm ở Tuần 3, migration `0002`).
 - `ast_fingerprints`: xóa theo `submissions` và `problems` (`ON DELETE CASCADE`).
 - `ai_feedback.submission_id`: `UNIQUE` (`uq_ai_feedback_submission_id`), đảm bảo quan hệ `1 – 0..1`.
 

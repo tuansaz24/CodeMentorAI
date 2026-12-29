@@ -110,6 +110,24 @@ class ASTPlagiarismService:
         scan.pairs.sort(key=lambda pair: pair.similarity, reverse=True)
         return scan
 
+    def closest(self, problem_id: Any, entry: Entry) -> Pair | None:
+        """Bài giống `entry` nhất trong cả ba tầng, hoặc None khi không có bài nào so được."""
+        mine = self.load_fingerprint(problem_id, entry)
+        if self._reason_to_skip(entry, mine):
+            return None
+        best: tuple[float, Entry, Fingerprint] | None = None
+        for other in self.corpus.entries(problem_id):
+            if not _comparable(entry, other):
+                continue
+            theirs = self.load_fingerprint(problem_id, other)
+            similarity = mine.jaccard_with(theirs)
+            if not self._reason_to_skip(other, theirs) and (best is None or similarity > best[0]):
+                best = (similarity, other, theirs)
+        if best is None:
+            return None
+        similarity, other, theirs = best
+        return Pair(entry, other, similarity, mine.matched_lines(theirs))
+
     def _build(self, tokens: Sequence[Token]) -> Fingerprint:
         return Fingerprint.build([t.kind for t in tokens], [t.line for t in tokens], self.k_gram, self.window_w)
 

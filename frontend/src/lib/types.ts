@@ -240,11 +240,16 @@ export interface PlagiarismScan {
 }
 
 // --- Cấu hình hệ thống ---
-export interface SandboxConfig {
+export interface SandboxLimits {
   cpu_limit: number;
   memory_limit_mb: number;
   timeout_ms: number;
   pids_limit: number;
+}
+
+export interface SandboxConfig extends SandboxLimits {
+  /** Lần cuối quản trị viên lưu cấu hình. Chưa lưu lần nào thì máy chủ dùng giá trị trong tệp .env. */
+  updated_at?: string | null;
 }
 
 export interface LlmQuota {

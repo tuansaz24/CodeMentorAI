@@ -39,6 +39,8 @@ EXPECTED_TABLES = {
         "runtime_ms",
         "memory_kb",
         "created_at",
+        "test_results",
+        "compile_output",
     },
     "ast_fingerprints": {
         "id",

@@ -30,6 +30,8 @@ from app.database import Base
 
 # Dùng JSONB trên PostgreSQL 16 và JSON khi chạy kiểm thử cục bộ trên SQLite
 JSON_TYPE = JSON().with_variant(postgresql.JSONB(), "postgresql")
+# Cột JSON được bỏ trống: None thành NULL của SQL chứ không phải chữ null của JSON
+NULLABLE_JSON_TYPE = JSON(none_as_null=True).with_variant(postgresql.JSONB(none_as_null=True), "postgresql")
 
 user_role_enum = Enum("admin", "lecturer", "student", name="user_role")
 submission_status_enum = Enum(
@@ -86,7 +88,7 @@ class Problem(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     time_limit_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1000")
     memory_limit_kb: Mapped[int] = mapped_column(Integer, nullable=False, server_default="65536")
-    plagiarism_threshold: Mapped[float] = mapped_column(Float, nullable=False, server_default="0.8")
+    plagiarism_threshold: Mapped[float] = mapped_column(Float, nullable=False, server_default="0.5")
 
     classroom: Mapped["ClassRoom"] = relationship(back_populates="problems")
     test_cases: Mapped[list["TestCase"]] = relationship(
@@ -138,6 +140,13 @@ class Submission(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    # Chi tiết chỉ cần khi mở một bài nộp, nên các trang danh sách không phải tải theo.
+    test_results: Mapped[list[dict[str, Any]] | None] = mapped_column(
+        NULLABLE_JSON_TYPE, nullable=True, deferred=True, deferred_group="details"
+    )
+    compile_output: Mapped[str | None] = mapped_column(
+        Text, nullable=True, deferred=True, deferred_group="details"
+    )
 
     problem: Mapped["Problem"] = relationship(back_populates="submissions")
     user: Mapped["User"] = relationship(back_populates="submissions")
@@ -147,6 +156,20 @@ class Submission(Base):
     ai_feedback: Mapped["AIFeedback | None"] = relationship(
         back_populates="submission", cascade="all, delete-orphan", uselist=False
     )
+
+    def mark_result(
+        self,
+        status: str,
+        runtime_ms: int | None,
+        memory_kb: int | None,
+        test_results: list[dict[str, Any]] | None = None,
+        compile_output: str | None = None,
+    ) -> None:
+        self.status = status
+        self.runtime_ms = runtime_ms
+        self.memory_kb = memory_kb
+        self.test_results = test_results
+        self.compile_output = compile_output
 
 
 class ASTFingerprint(Base):

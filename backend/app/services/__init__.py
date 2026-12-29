@@ -1,1 +1,1 @@
-"""Nghiệp vụ của nhánh dev/tam: nối gói analysis_engine với PostgreSQL và Redis."""
+"""Nghiệp vụ dùng chung cho API và worker: nối gói sandbox và analysis_engine với PostgreSQL, Redis."""

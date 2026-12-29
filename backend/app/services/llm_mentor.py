@@ -1,5 +1,6 @@
 """Trợ giảng AI theo phương pháp Socratic (UC Bảng 2.5, Hình 2.12 của báo cáo)."""
 from threading import BoundedSemaphore
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -7,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from analysis_engine.feedback import Feedback
 from analysis_engine.llm import LLMUnavailable, ask_for_feedback
-from analysis_engine.prompt import ReviewContext, build_prompt, cache_key
+from analysis_engine.prompt import FailedTest, ReviewContext, build_prompt, cache_key
 from analysis_engine.structure import summarize
 from app.models import AIFeedback, Submission
 from app.schemas import AIFeedbackContract
@@ -62,6 +63,7 @@ class LLMMentorService:
 
 def _context(submission: Submission) -> ReviewContext:
     problem = submission.problem
+    results = submission.test_results or []
     return ReviewContext(
         title=problem.title,
         description=problem.description,
@@ -76,4 +78,15 @@ def _context(submission: Submission) -> ReviewContext:
         samples=tuple(
             sorted((test.input_data, test.expected_output) for test in problem.test_cases if not test.is_hidden)
         ),
+        passed=(sum(row["status"] == "AC" for row in results), len(results)) if results else None,
+        failed_test=_first_failed(results),
+        compile_output=submission.compile_output,
     )
+
+
+def _first_failed(results: list[dict[str, Any]]) -> FailedTest | None:
+    for row in results:
+        if row["status"] != "AC" and not row["is_hidden"]:
+            printed = row["actual_output"] if row["status"] == "WA" else None
+            return FailedTest(row["input_data"], row["expected_output"], printed)
+    return None
