@@ -44,14 +44,14 @@ def models(monkeypatch, redis):
     """Hai mô hình giả. Đổi models.gemini hoặc models.ollama thành một lỗi để giả lập mô hình đó hỏng."""
     state = SimpleNamespace(gemini=ANSWER, ollama=ANSWER, calls=[])
 
-    def request(method, url, *, json: dict | None, headers, timeout):
+    def post(url, *, json: dict, headers, timeout):
         name = "gemini" if GEMINI in url else "ollama"
         reply = getattr(state, name)
         if isinstance(reply, Exception):
             raise reply
         if isinstance(reply, int):
             return httpx.Response(reply, json={"error": {"message": "API key not valid"} if name == "gemini" else "x"})
-        if method == "GET" or url.endswith("/api/show"):
+        if url.endswith("/api/show"):
             return httpx.Response(200, json={})
         state.calls.append((name, str(json)))
         text = dumps(reply)
@@ -60,7 +60,7 @@ def models(monkeypatch, redis):
         return httpx.Response(200, json={"message": {"content": text}})
 
     dumps = json.dumps
-    monkeypatch.setattr("analysis_engine.llm.httpx.request", request)
+    monkeypatch.setattr("analysis_engine.llm.httpx.post", post)
     monkeypatch.setattr("analysis_engine.llm.time.sleep", lambda _seconds: None)
     return state
 
@@ -150,6 +150,13 @@ def test_ca_hai_mo_hinh_hong(client, as_user, submission, models, db):
     assert ask(client, as_user("sv1"), work).status_code == 200
 
 
+def test_chua_co_khoa_thi_noi_ro(client, as_user, submission, models, monkeypatch):
+    monkeypatch.setattr(llm_store.settings, "GEMINI_API_KEY", "your_gemini_api_key_here")
+    models.ollama = httpx.ConnectError("chưa cài")
+    r = ask(client, as_user("sv1"), submission())
+    assert r.status_code == 503 and "chưa có khóa Gemini" in r.json()["detail"]
+
+
 def test_loi_giai_bi_loc_truoc_khi_luu(client, as_user, submission, models, db):
     models.gemini = {**ANSWER, "logic_flaws": ["Bạn quên trường hợp k âm. Sửa: for x in a: seen.add(x)"]}
     assert ask(client, as_user("sv1"), submission()).json()["logic_flaws"] == ["Bạn quên trường hợp k âm."]
@@ -206,6 +213,14 @@ def test_khoa_sai_thi_giu_cau_hinh_cu(client, as_user, models):
     # Google đang không trả lời thì vẫn đổi được hạn mức, vì khóa và mô hình không đổi.
     same_model = {"provider": "gemini", "model": before["model"], "daily_limit": 9}
     assert client.put(URL, headers=as_user("admin"), json=same_model).json()["daily_limit"] == 9
+
+
+def test_dan_lai_khoa_dang_dung_thi_van_thu(client, as_user, models):
+    """Khóa trong .env chưa qua bước thử nào, dán lại ở trang cấu hình là cách để biết vì sao AI không chạy."""
+    models.gemini = 403
+    same = {"provider": "gemini", "model": "gemini-3.5-flash-lite", "daily_limit": 500, "api_key": "khoa-trong-env"}
+    r = client.put(URL, headers=as_user("admin"), json=same)
+    assert r.status_code == 422 and "chưa cho dự án của khóa này gọi AI" in r.json()["detail"]
 
 
 def test_chon_ollama_thi_ma_nguon_khong_ra_khoi_may_chu(client, as_user, submission, models):

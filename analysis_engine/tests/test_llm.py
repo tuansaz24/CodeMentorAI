@@ -15,6 +15,11 @@ ANSWER = {
 }
 WITH_CODE = {**ANSWER, "optimization_hint": "Sao không dùng for x in a: seen.add(x) nhỉ?"}
 
+UNVERIFIED = (  # https://ai.google.dev/gemini-api/docs/verification
+    "Project 123456 must be verified before it can use the Gemini API Free tier. Verify the project at "
+    "https://aistudio.google.com/verify?project=123456, or set up billing at https://aistudio.google.com/billing."
+)
+
 GEMINI = Gemini("gemini-3.5-flash-lite", "khoa-bi-mat")
 OLLAMA = Ollama("qwen2.5-coder", "http://may-chu:11434/")
 
@@ -36,8 +41,8 @@ def server(monkeypatch):
         replies: list = []
         requests: list = []
 
-    def request(method, url, *, json, headers, timeout):
-        Server.requests.append((method, url, json, headers or {}))
+    def post(url, *, json, headers, timeout):
+        Server.requests.append((url, json, headers or {}))
         reply = Server.replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
@@ -45,7 +50,7 @@ def server(monkeypatch):
         return httpx.Response(status, json=body) if isinstance(body, dict) else httpx.Response(status, text=body)
 
     Server.replies, Server.requests = [], []
-    monkeypatch.setattr(llm.httpx, "request", request)
+    monkeypatch.setattr(llm.httpx, "post", post)
     monkeypatch.setattr(llm.time, "sleep", lambda _seconds: None)
     return Server
 
@@ -53,8 +58,8 @@ def server(monkeypatch):
 def test_gemini_gui_dung_khuon_va_khong_de_khoa_trong_dia_chi(server):
     server.replies = [gemini_says(ANSWER)]
     assert ask_for_feedback("đề và bài", [GEMINI]) == Feedback(**ANSWER)
-    method, url, body, headers = server.requests[0]
-    assert (method, url) == ("POST", f"{llm.GEMINI_URL}/gemini-3.5-flash-lite:generateContent")
+    url, body, headers = server.requests[0]
+    assert url == f"{llm.GEMINI_URL}/gemini-3.5-flash-lite:generateContent"
     assert headers == {"x-goog-api-key": "khoa-bi-mat"}
     assert body["generationConfig"]["responseFormat"]["text"]["schema"] == RESPONSE_SCHEMA
     assert body["contents"] == [{"parts": [{"text": "đề và bài"}]}]
@@ -64,8 +69,8 @@ def test_gemini_gui_dung_khuon_va_khong_de_khoa_trong_dia_chi(server):
 def test_ollama_gui_dung_khuon(server):
     server.replies = [ollama_says(ANSWER)]
     assert ask_for_feedback("đề và bài", [OLLAMA]) == Feedback(**ANSWER)
-    method, url, body, headers = server.requests[0]
-    assert (method, url, headers) == ("POST", "http://may-chu:11434/api/chat", {})
+    url, body, headers = server.requests[0]
+    assert (url, headers) == ("http://may-chu:11434/api/chat", {})
     assert body["format"] == RESPONSE_SCHEMA and body["stream"] is False
     assert [message["role"] for message in body["messages"]] == ["system", "user"]
 
@@ -74,7 +79,7 @@ def test_ollama_gui_dung_khuon(server):
 def test_tra_loi_hong_thi_hoi_lai_mot_lan(server, bad):
     server.replies = [gemini_says(bad), gemini_says(ANSWER)]
     assert ask_for_feedback("bài", [GEMINI]) == Feedback(**ANSWER)
-    first, second = (body["contents"][0]["parts"][0]["text"] for _, _, body, _ in server.requests)
+    first, second = (body["contents"][0]["parts"][0]["text"] for _, body, _ in server.requests)
     assert first == "bài" and second.startswith("bài\n\nLần trước")
 
 
@@ -95,7 +100,9 @@ def test_van_viet_ma_sau_khi_nhac_thi_loc_bo_duoc(server):
     "reply, reason",
     [
         ((400, {"error": {"message": "API key not valid. Please pass a valid API key."}}), "không nhận khóa"),
-        ((403, {"error": {"message": "Permission denied"}}), "không nhận khóa"),
+        ((401, {"error": {"message": "Request had invalid credentials"}}), "đợi khoảng một phút"),
+        ((403, {"error": {"message": UNVERIFIED}}), r"xác minh dự án .*: https://aistudio\.google\.com/verify\?project=123456$"),
+        ((403, {"error": {"message": "Free tier is not available"}}), "chưa cho dự án .* Free tier is not available"),
         ((404, {"error": {"message": "models/x is not found"}}), "không có mô hình"),
         ((429, {"error": {"message": "Quota exceeded"}}), "hết lượt"),
         ((400, {"error": {"message": "Unknown name"}}), "lỗi 400: Unknown name"),
@@ -129,14 +136,18 @@ def test_khong_mo_hinh_nao_tra_loi(server):
         ask_for_feedback("bài", [])
 
 
-def test_kiem_tra_cau_hinh_khong_ton_luot_goi(server):
-    server.replies = [(200, {"name": "models/gemini-3.5-flash-lite"}), (200, {"details": {}}), (404, {"error": "x"})]
+def test_thu_gemini_bang_mot_nhan_xet_that(server):
+    """Lệnh xem thông tin mô hình vẫn thành công khi dự án chưa được gọi AI, nên phải hỏi thật."""
+    server.replies = [gemini_says(ANSWER), gemini_says("hỏng"), gemini_says("vẫn hỏng")]
     GEMINI.check()
+    with pytest.raises(LLMUnavailable, match="sai khuôn"):
+        GEMINI.check()
+    assert {url for url, *_ in server.requests} == {f"{llm.GEMINI_URL}/gemini-3.5-flash-lite:generateContent"}
+
+
+def test_thu_ollama_khong_phai_cho_mo_hinh_chay(server):
+    server.replies = [(200, {"details": {}}), (404, {"error": "x"})]
     OLLAMA.check()
     with pytest.raises(LLMUnavailable, match="ollama pull qwen2.5-coder"):
         OLLAMA.check()
-    assert [(method, url.rsplit("/", 1)[-1]) for method, url, *_ in server.requests] == [
-        ("GET", "gemini-3.5-flash-lite"),
-        ("POST", "show"),
-        ("POST", "show"),
-    ]
+    assert {url for url, *_ in server.requests} == {"http://may-chu:11434/api/show"}
