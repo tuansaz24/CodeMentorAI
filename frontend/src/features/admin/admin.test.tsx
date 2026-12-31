@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
+import { ApiError } from "@/lib/api/errors";
 import { dialog, renderAs, screen, waitFor, within } from "@/test/render";
 import { SystemSettings } from "./system-settings";
 import { UserList } from "./user-list";
@@ -47,6 +48,16 @@ describe("Cấu hình hệ thống", () => {
     await user.click(screen.getByRole("button", { name: "Lưu cấu hình trợ lý AI" }));
     await waitFor(() => expect(key.value).toBe(""));
     expect(screen.getByText(/Đang dùng khóa \*\*\*\*1234/)).toBeTruthy();
+  });
+
+  it("đường dẫn trong câu báo lỗi của máy chủ bấm được", async () => {
+    const link = "https://aistudio.google.com/verify?project=123456";
+    vi.spyOn(api, "updateLlmQuota").mockRejectedValueOnce(new ApiError(422, `Chưa lưu cấu hình. Mở ${link}, quét mã QR rồi thử lại.`));
+    const user = renderAs("admin", <SystemSettings />);
+    await user.type(await screen.findByLabelText("Khóa API"), "khoa-thu-1234");
+    await user.click(screen.getByRole("button", { name: "Lưu cấu hình trợ lý AI" }));
+    expect((await screen.findByRole("link", { name: link })).getAttribute("href")).toBe(link);
+    expect(screen.getByRole("alert").textContent).toBe(`Chưa lưu cấu hình. Mở ${link}, quét mã QR rồi thử lại.`);
   });
 
   it("chuyển sang Ollama thì đổi tên mô hình, ẩn ô khóa và không gửi khóa", async () => {
