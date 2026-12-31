@@ -16,6 +16,12 @@ from app.services.llm_store import LLMStore, get_store
 router = APIRouter(tags=["LLM Socratic Mentor"])
 log = logging.getLogger(__name__)
 
+BUSY = "Trợ lý AI đang bận nên chưa viết được nhận xét. Kết quả chấm không bị ảnh hưởng, bạn thử lại sau ít phút."
+NO_KEY = (
+    "Trợ lý AI chưa có khóa Gemini nên chưa viết được nhận xét. Kết quả chấm không bị ảnh hưởng. "
+    "Quản trị viên nhập khóa ở trang Cấu hình hệ thống."
+)
+
 
 @router.get("/api/submissions/{id}/ai-feedback", response_model=AIFeedbackContract)
 def get_ai_feedback(
@@ -37,7 +43,5 @@ def get_ai_feedback(
         ) from error
     except LLMUnavailable as error:
         log.error("Bài nộp %s: %s", id, error)
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            "Trợ lý AI đang bận nên chưa viết được nhận xét. Kết quả chấm không bị ảnh hưởng, bạn thử lại sau ít phút.",
-        ) from error
+        has_model = store.config().main_model() is not None
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, BUSY if has_model else NO_KEY) from error
