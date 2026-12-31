@@ -53,7 +53,7 @@ npm.cmd run dev
 
 Mở <http://localhost:3000> rồi đăng nhập bằng một tài khoản ở đoạn "Dữ liệu mẫu" bên dưới.
 
-- **Nhận xét AI** cần khóa Gemini: điền `GEMINI_API_KEY` vào `.env` trước Bước 2, hoặc đăng nhập bằng tài khoản quản trị rồi nhập ở trang Cấu hình hệ thống. Chưa có khóa thì trang báo trợ lý AI đang bận, còn chấm bài và đối chiếu mã nguồn vẫn chạy bình thường.
+- **Nhận xét AI** cần khóa Gemini, mỗi người tự lấy miễn phí ở [Google AI Studio](https://aistudio.google.com/api-keys). Đăng nhập bằng tài khoản quản trị, dán khóa vào trang Cấu hình hệ thống rồi bấm Lưu: trang gọi thử AI và báo lý do nếu khóa chưa dùng được, cách xử lý ở [docs/ANALYSIS_ENGINE.md](docs/ANALYSIS_ENGINE.md) mục 2.8. Nếu điền `GEMINI_API_KEY` vào `.env` thì phải chạy lại dòng cuối của Bước 2. Chưa có khóa thì chỉ phần nhận xét AI không chạy.
 - **Tắt:** bấm Ctrl+C ở ba cửa sổ rồi chạy `docker compose down`, dữ liệu vẫn còn. **Lần sau bật lại:** `docker compose up -d --wait`, rồi chạy dòng `cd` và dòng cuối của Bước 2, 3, 4.
 - Các lệnh trên gọi thẳng `python.exe` trong `.venv` và `npm.cmd`, vì Windows mặc định chặn script PowerShell nên `Activate.ps1` và `npm` có thể báo "running scripts is disabled on this system".
 
