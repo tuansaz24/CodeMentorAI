@@ -72,7 +72,7 @@ def test_processes_left_behind_do_not_reach_the_next_test(sandbox: SandboxRunner
 
 
 def test_container_has_no_network_no_root_and_a_read_only_disk(sandbox: SandboxRunnerService) -> None:
-    # Nhân Linux của Docker Desktop tạo sẵn vài card đường hầm (tunl0, gre0…) trong mọi container. Chúng đều tắt và
+    # Nhân linuxkit của Docker Desktop tạo sẵn vài card đường hầm (tunl0, gre0…) trong mọi container. Chúng đều tắt và
     # chương trình không có quyền bật, nên chỉ xét card đang bật.
     code = """
         import glob, os, socket
