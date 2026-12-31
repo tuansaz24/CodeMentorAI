@@ -45,6 +45,8 @@ sequenceDiagram
 
 Thời gian và bộ nhớ của từng bài tập do `harness` canh bên trong. Container là lớp chặn ngoài cùng, bảo vệ máy chủ kể cả khi `harness` có lỗi.
 
+**Card mạng lạ trên Docker Desktop.** Với `--network none`, container chỉ có card nội bộ `lo`. Nhân Linux của Docker Desktop còn tạo sẵn vài card đường hầm (`tunl0`, `gre0`, `sit0`…) trong mọi container, nhưng đây không phải lỗ hổng: chúng đều tắt, bảng đường đi trống và chương trình không có quyền bật chúng. Đã thử từ trong container chấm bài, cả năm cách đều thất bại: bật card, gửi gói tin thô, nối ra Internet, nối tới máy chủ Docker, tìm tên `host.docker.internal`.
+
 `harness` chạy cùng người dùng với bài nộp nhưng bài nộp không phá được nó: nhân Linux không cho tiến trình trong container gửi SIGKILL cho tiến trình số 1, `PR_SET_DUMPABLE = 0` chặn đọc bộ nhớ và các tệp đang mở của nó qua `/proc/1`, còn bài nộp chỉ được giữ ba đường ống stdin, stdout, stderr của riêng mình. Kết quả thử tấn công thật nằm ở mục 7.
 
 ## 3. Cách đo
@@ -166,7 +168,17 @@ Ba thay đổi làm nên phần nhanh hơn:
 
 Chấm 4 bài cùng lúc không nhanh hơn 2 bài. Lúc đó chỗ nghẽn là việc mở container: máy này chỉ mở được khoảng 2 container mỗi giây dù gọi bao nhiêu luồng, mà mở sẵn chỉ dời việc đó đi chứ không bớt được. Vì vậy `JUDGE_CONCURRENCY` mặc định là 2. Muốn chấm nhanh hơn nữa thì chạy thêm worker trên máy khác.
 
-Số đo lấy trên máy ở mục 4, Docker trong WSL2 Ubuntu, trong lúc máy còn chạy chương trình khác chiếm khoảng 2,5 trong 8 luồng CPU. Đo lại cùng một cấu hình thì chênh nhau khoảng 10%. Chưa đo trên Docker Desktop.
+Hai bảng trên đo bằng máy ở mục 4, Docker trong WSL2 Ubuntu, trong lúc máy còn chạy chương trình khác chiếm khoảng 2,5 trong 8 luồng CPU. Đo lại cùng một cấu hình thì chênh nhau khoảng 10%.
+
+**Trên Docker Desktop** thì nhanh hơn. Đo ngày 31/12/2026 trên cùng máy và cùng mã nguồn, Docker Desktop 4.103 với máy ảo 2 GB RAM, chấm cùng lúc 2 bài, mỗi kiểu một lượt. Cả hai lượt đều chấm đúng 24 bài:
+
+| | Docker trong WSL2 | Docker Desktop |
+|---|---:|---:|
+| Bài đến rải rác, p50 | 1,3 giây | 0,7 giây |
+| Bài đến rải rác, p95 | 3,8 giây | 2,7 giây |
+| 24 bài cùng lúc, chấm hết cả đợt | 26 giây | 14 giây |
+| 24 bài cùng lúc, p50 | 13 giây | 7 giây |
+| 24 bài cùng lúc, p95 | 24 giây | 12 giây |
 
 ## 9. Giới hạn đã biết
 
