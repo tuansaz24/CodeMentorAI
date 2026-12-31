@@ -72,9 +72,12 @@ def test_processes_left_behind_do_not_reach_the_next_test(sandbox: SandboxRunner
 
 
 def test_container_has_no_network_no_root_and_a_read_only_disk(sandbox: SandboxRunnerService) -> None:
+    # Nhân Linux của Docker Desktop tạo sẵn vài card đường hầm (tunl0, gre0…) trong mọi container. Chúng đều tắt và
+    # chương trình không có quyền bật, nên chỉ xét card đang bật.
     code = """
-        import os, socket
-        print(os.getuid(), os.listdir("/sys/class/net"))
+        import glob, os, socket
+        flags = {path.split("/")[4]: int(open(path).read(), 16) for path in glob.glob("/sys/class/net/*/flags")}
+        print(os.getuid(), [card for card, flag in flags.items() if flag & 1])
         for path in ("/", "/tmp", "/etc", "/dev/shm", "/work/run"):
             try:
                 open(os.path.join(path, "thu"), "w").close()
