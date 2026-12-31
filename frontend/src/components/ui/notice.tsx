@@ -46,7 +46,20 @@ export function ApiErrorNotice({ error, onRetry }: { error: ApiError; onRetry?: 
         ) : undefined
       }
     >
-      {error.message}
+      {withLinks(error.message)}
     </Notice>
+  );
+}
+
+/** Lời báo của máy chủ có khi kèm đường dẫn cần mở, như trang xác minh dự án của Google. */
+function withLinks(message: string) {
+  return message.split(/(https:\/\/\S*[^\s.,;:)])/).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part} target="_blank" rel="noreferrer" className="break-all text-violet-700 underline">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
   );
 }
