@@ -116,6 +116,7 @@ còn lượt trong ngày ──> hỏi Gemini ──(lỗi)──> hỏi Ollama 
 | Mô hình trả sai khuôn | Nhắc lại khuôn và hỏi thêm một lần, vẫn sai thì sang mô hình dự phòng |
 | Gemini báo lỗi, hết lượt hoặc quá 40 giây | Chuyển sang Ollama |
 | Không mô hình nào trả lời | Báo `503`, mời thử lại sau. Kết quả chấm không đổi |
+| Chưa có khóa Gemini, cũng không có Ollama | Báo `503`, nói rõ là chưa có khóa |
 | Hết hạn mức trong ngày | Báo `429`. Bài đã có nhận xét vẫn xem được |
 | Mất Redis | Báo `503` cho nhận xét mới. Nhận xét đã lưu trong PostgreSQL vẫn xem được |
 
@@ -123,7 +124,7 @@ Mỗi lúc chỉ có tối đa 10 yêu cầu được chờ mô hình, và khi c
 
 ### 2.7. Cấu hình
 
-Giá trị ban đầu nằm trong `.env`. Quản trị viên đổi trên trang **Cấu hình hệ thống**; khóa API và tên mô hình được thử với Google hoặc Ollama trước khi lưu, không dùng được thì giữ cấu hình cũ. Chọn Ollama nghĩa là mã nguồn không rời khỏi máy chủ, nên khi Ollama hỏng hệ thống không quay sang Gemini.
+Giá trị ban đầu nằm trong `.env`, sửa tệp này thì phải khởi động lại máy chủ. Quản trị viên đổi trên trang **Cấu hình hệ thống**; khóa API và tên mô hình được thử với Google hoặc Ollama trước khi lưu, không dùng được thì trang báo lý do và giữ cấu hình cũ. Chọn Ollama nghĩa là mã nguồn không rời khỏi máy chủ, nên khi Ollama hỏng hệ thống không quay sang Gemini.
 
 | Khóa trong Redis | Nội dung | Giữ trong |
 |---|---|---|
@@ -132,6 +133,17 @@ Giá trị ban đầu nằm trong `.env`. Quản trị viên đổi trên trang 
 | `llm:feedback:<băm>` | Nhận xét để dùng lại | 30 ngày |
 
 Bảy bảng của báo cáo không có bảng cấu hình nên phần này nằm ở Redis. Xóa container Redis thì cấu hình quay về `.env`, và đổi `JWT_SECRET` thì phải nhập lại khóa API.
+
+### 2.8. Có khóa mà AI vẫn không chạy
+
+Dán khóa ở trang **Cấu hình hệ thống** rồi bấm Lưu, kể cả khi khóa đã có trong `.env`. Máy chủ nhờ Gemini nhận xét thật một bài mẫu, vì lệnh xem thông tin mô hình vẫn thành công khi Google chưa cho dự án gọi AI [6].
+
+| Trang báo | Cách xử lý |
+|---|---|
+| Google đòi xác minh dự án | Mở đường dẫn trong câu báo, quét mã QR bằng điện thoại thật, không phải máy ảo [7] |
+| Google chưa cho dự án của khóa này gọi AI | Dự án hoặc tài khoản không được dùng gói miễn phí. Tạo khóa khác trong cùng dự án không giải quyết được: nhờ thành viên khác lấy khóa, bật thanh toán, hoặc chuyển sang Ollama |
+| Google không nhận khóa | Khóa mới tạo thì đợi khoảng một phút. Khóa cũ thì chép lại cho đủ |
+| Khóa đã hết lượt gọi | Đợi Google cấp lại lượt, hoặc dùng khóa khác |
 
 ## 3. Chạy thử
 
@@ -151,3 +163,5 @@ Lệnh thứ ba in chuỗi token, độ giống và các dòng trùng của hai 
 3. Tree-sitter: https://tree-sitter.github.io/tree-sitter/
 4. Gemini API, đầu ra có cấu trúc: https://ai.google.dev/gemini-api/docs/structured-output
 5. Ollama, đầu ra có cấu trúc: https://docs.ollama.com/capabilities/structured-outputs
+6. Gemini API, xử lý lỗi: https://ai.google.dev/gemini-api/docs/troubleshooting
+7. Gemini API, xác minh dự án: https://ai.google.dev/gemini-api/docs/verification

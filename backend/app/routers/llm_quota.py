@@ -40,7 +40,8 @@ def update_llm_quota(payload: LLMQuotaIn, store: LLMStore = Depends(get_store)) 
         api_key=payload.api_key or current.api_key,
     )
     model = changed.main_model()
-    if model and model != current.main_model():
+    # Dán lại đúng khóa đang dùng cũng thử, để quản trị viên biết vì sao AI không chạy với khóa trong .env.
+    if model and (payload.api_key or model != current.main_model()):
         try:
             model.check()
         except LLMUnavailable as error:
